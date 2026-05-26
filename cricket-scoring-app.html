@@ -508,22 +508,33 @@ function tmplScoring() {
   const heroColor = isChase ? 'bg-green-800' : 'bg-blue-900';
 
   // ball dots (current over)
-  const ballDots = [...W.balls, ...Array(Math.max(0,6-W.balls.length)).fill(null)].map(b => {
-    if (!b) return `<div class="ball" style="background:#f3f4f6;border-color:#e5e7eb;color:#d1d5db"></div>`;
-    const cfg = {
-      run0:  ['#f3f4f6','#e5e7eb','#4b5563','0'],
-      run1:  ['#EFF6FF','#93c5fd','#1d4ed8','1'],
-      run1b: ['#dbeafe','#60a5fa','#1e40af','1+B'],
-      run2:  ['#f0fdf4','#86efac','#15803d','2'],
-      run2b: ['#dcfce7','#4ade80','#166534','2+B'],
-      run4:  ['#fffbeb','#fcd34d','#92400e','4'],
-      run6:  ['#faf5ff','#c4b5fd','#5b21b6','6'],
-      wd:    ['#fef2f2','#fca5a5','#991b1b','Wd'],
-      nb:    ['#fff7ed','#fdba74','#9a3412','NB'],
-      wkt:   ['#1f2937','#1f2937','#fff','W−'],
-    }[b.type] || ['#f3f4f6','#e5e7eb','#111','?'];
-    return `<div class="ball" style="background:${cfg[0]};border-color:${cfg[1]};color:${cfg[2]}">${cfg[3]}</div>`;
-  }).join('');
+  // Extras (wide/no ball) don't count as legal deliveries so they get
+  // their own dot but do NOT reduce the 6 empty slots.
+  // We show: all recorded balls (legal + extras) + empty slots for
+  // remaining legal balls still to be bowled.
+  const legalBowled  = W.balls.filter(b => !b.extra).length;
+  const emptySlots   = Math.max(0, 6 - legalBowled);
+  const BALL_CFG = {
+    run0:  ['#f3f4f6','#e5e7eb','#4b5563','0'],
+    run1:  ['#EFF6FF','#93c5fd','#1d4ed8','1'],
+    run1b: ['#dbeafe','#60a5fa','#1e40af','1+B'],
+    run2:  ['#f0fdf4','#86efac','#15803d','2'],
+    run2b: ['#dcfce7','#4ade80','#166534','2+B'],
+    run4:  ['#fffbeb','#fcd34d','#92400e','4'],
+    run6:  ['#faf5ff','#c4b5fd','#5b21b6','6'],
+    wd:    ['#fef2f2','#fca5a5','#991b1b','Wd'],
+    nb:    ['#fff7ed','#fdba74','#9a3412','NB'],
+    wkt:   ['#1f2937','#1f2937','#fff','W−'],
+  };
+  const ballDots = [
+    ...W.balls.map(b => {
+      const cfg = BALL_CFG[b.type] || ['#f3f4f6','#e5e7eb','#111','?'];
+      return `<div class="ball" style="background:${cfg[0]};border-color:${cfg[1]};color:${cfg[2]}">${cfg[3]}</div>`;
+    }),
+    ...Array(emptySlots).fill(
+      `<div class="ball" style="background:#f3f4f6;border-color:#e5e7eb;color:#d1d5db"></div>`
+    ),
+  ].join('');
 
   // batsmen rows
   const pair = W.currentPair;
