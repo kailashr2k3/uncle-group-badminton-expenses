@@ -535,20 +535,29 @@ function tmplScoring() {
   const heroColor = isChase ? 'bg-green-800' : 'bg-blue-900';
 
   // ball dots (current over)
-  const ballDots = [...W.balls, ...Array(Math.max(0,6-W.balls.length)).fill(null)].map(b => {
-    if (!b) return `<div class="ball" style="background:#f3f4f6;border-color:#e5e7eb;color:#d1d5db"></div>`;
-    const cfg = {
-      run0:  ['#f3f4f6','#e5e7eb','#4b5563','0'],
-      run1:  ['#EFF6FF','#93c5fd','#1d4ed8','1'],
-      run2:  ['#f0fdf4','#86efac','#15803d','2'],
-      run4:  ['#fffbeb','#fcd34d','#92400e','4'],
-      run6:  ['#faf5ff','#c4b5fd','#5b21b6','6'],
-      wd:    ['#fef2f2','#fca5a5','#991b1b','Wd'],
-      nb:    ['#fff7ed','#fdba74','#9a3412','NB'],
-      wkt:   ['#1f2937','#1f2937','#fff','W−'],
-    }[b.type] || ['#f3f4f6','#e5e7eb','#111','?'];
-    return `<div class="ball" style="background:${cfg[0]};border-color:${cfg[1]};color:${cfg[2]}">${cfg[3]}</div>`;
-  }).join('');
+  // legalBowled = only balls that count towards the 6 (not wides/no-balls)
+  // emptySlots  = remaining legal balls to bowl — never shrinks from extras
+  const legalBowled = W.balls.filter(b=>!b.extra).length;
+  const emptySlots  = Math.max(0, 6 - legalBowled);
+  const BALL_CFG = {
+    run0:  ['#f3f4f6','#e5e7eb','#4b5563','0'],
+    run1:  ['#EFF6FF','#93c5fd','#1d4ed8','1'],
+    run1b: ['#dbeafe','#60a5fa','#1e40af','1+B'],
+    run2:  ['#f0fdf4','#86efac','#15803d','2'],
+    run2b: ['#dcfce7','#4ade80','#166534','2+B'],
+    run4:  ['#fffbeb','#fcd34d','#92400e','4'],
+    run6:  ['#faf5ff','#c4b5fd','#5b21b6','6'],
+    wd:    ['#fef2f2','#fca5a5','#991b1b','Wd'],
+    nb:    ['#fff7ed','#fdba74','#9a3412','NB'],
+    wkt:   ['#1f2937','#1f2937','#fff','W'],
+  };
+  const ballDots = [
+    ...W.balls.map(b => {
+      const cfg = BALL_CFG[b.type] || ['#f3f4f6','#e5e7eb','#111','?'];
+      return `<div class="ball" style="background:${cfg[0]};border-color:${cfg[1]};color:${cfg[2]}">${cfg[3]}</div>`;
+    }),
+    ...Array(emptySlots).fill(`<div class="ball" style="background:#f3f4f6;border-color:#e5e7eb;color:#d1d5db"></div>`),
+  ].join('');
 
   // batsmen rows
   const pair = W.currentPair;
@@ -582,7 +591,10 @@ function tmplScoring() {
   const bowlerOpts = fieldingSquad().map(p=>{
     const name = p.name;
     const st   = W.bowlerStats[name];
-    return `<option value="${name}" ${name===W.currentBowler?'selected':''}>${name}${st?`  ·  ${st.overs}ov ${st.runs}r ${st.wickets}w`:''}`;
+    const overs   = st?.overs   ?? 0;
+    const runs    = st?.runs    ?? 0;
+    const wickets = st?.wickets ?? 0;
+    return `<option value="${name}" ${name===W.currentBowler?'selected':''}>${name}${st?`  ·  ${overs}ov ${runs}r ${wickets}w`:''}`;
   }).join('');
 
   return `<div class="bg-white rounded-2xl shadow overflow-hidden">
@@ -590,7 +602,7 @@ function tmplScoring() {
     <div class="${heroColor} p-5 text-white text-center">
       <div class="text-xs font-semibold opacity-70 mb-1">${battingTeam()} batting</div>
       <div class="text-5xl font-bold leading-none">${net}<span class="text-2xl opacity-60"> (${W.wickets}W)</span></div>
-      <div class="text-xs opacity-70 mt-1">Over ${W.overNum-1}.${legalBalls} of ${W.overs} · Gross ${W.score} − ${W.penalties} pen</div>
+      <div class="text-xs opacity-70 mt-1">Over ${Math.min(W.overNum-1,W.overs)}.${legalBalls} of ${W.overs} · Gross ${W.score} − ${W.penalties} pen</div>
       ${isChase&&needed!==null?`<div class="mt-2 inline-block bg-white bg-opacity-20 rounded-full px-3 py-1 text-xs font-semibold">Need ${Math.max(0,needed)} off ${Math.max(0,ballsLeft)} balls</div>`:''}
     </div>
 
@@ -611,7 +623,7 @@ function tmplScoring() {
               const isSelected = name===W.currentBowler;
               const isLast = name===W.lastBowler;
               const st = W.bowlerStats[name];
-              const statStr = st ? st.overs+'ov '+st.wickets+'w' : '';
+              const statStr = st ? (st.overs??0)+'ov '+(st.wickets??0)+'w' : '';
               const cls = isLast
                 ? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed'
                 : isSelected
@@ -683,25 +695,42 @@ function tmplScoring() {
             const sel=name===W.currentBowler;
             const cls=sel?'bg-blue-600 text-white border-blue-600':'bg-white text-gray-600 border-gray-200 hover:border-blue-300';
             const tidx=3000+i; window.__tileRegistry=window.__tileRegistry||{}; window.__tileRegistry[tidx]={name};
-            return '<button onclick="window.selectBowlerMid('+tidx+')" class="text-xs px-2.5 py-1 rounded-full border font-medium '+cls+'">'+name+(st?' '+st.overs+'ov':'')+'</button>';
+            return '<button onclick="window.selectBowlerMid('+tidx+')" class="text-xs px-2.5 py-1 rounded-full border font-medium '+cls+'">'+name+(st?' '+(st.overs??0)+'ov':'')+'</button>';
           }).join('')}
         </div>
       </div>`:''}
 
       <!-- run buttons -->
-      <div class="grid grid-cols-3 gap-2">
-        ${[['0','bg-gray-100 text-gray-700','run',0],
-           ['1 run','bg-blue-50 text-blue-700 border border-blue-300','run',1],
-           ['2 runs','bg-emerald-50 text-emerald-700 border border-emerald-300','run',2],
-           ['4 runs','bg-amber-50 text-amber-700 border border-amber-400','run',4],
-           ['6 runs','bg-purple-50 text-purple-700 border border-purple-400','run',6],
-           ['🏏 Wicket','bg-orange-100 text-orange-700 border border-orange-300','wkt',0],
-           ['Wide +1','bg-red-50 text-red-700 border border-red-300','wd',0],
-           ['No Ball +1','bg-red-50 text-red-700 border border-red-300','nb',0],
-           ['↩ Undo','bg-white text-gray-500 border border-gray-200','undo',0]
-        ].map(([lbl,cls,act,val])=>`
-          <button onclick="window.recordBall('${act}',${val})" class="run-btn ${cls} ${act==='undo'&&!W.lastSnap?'opacity-40 cursor-not-allowed':''}">${lbl}</button>`
-        ).join('')}
+      <div class="flex flex-col gap-2">
+        <!-- Row 1: runs — 6 wide buttons -->
+        <div class="grid grid-cols-6 gap-1.5">
+          ${[
+            ['0',   'bg-gray-100 text-gray-700 text-xl font-black',                       'run', 0],
+            ['1',   'bg-blue-50 text-blue-700 border border-blue-300 text-xl font-black',  'run', 1],
+            ['1+B', 'bg-blue-100 text-blue-900 border-2 border-blue-500 font-black',       'runb',1],
+            ['2+B', 'bg-emerald-100 text-emerald-900 border-2 border-emerald-500 font-black','runb',2],
+            ['4',   'bg-amber-50 text-amber-700 border border-amber-400 text-xl font-black','run', 4],
+            ['6',   'bg-purple-50 text-purple-700 border border-purple-400 text-xl font-black','run',6],
+          ].map(([lbl,cls,act,val])=>`
+            <button onclick="window.recordBall('${act}',${val})"
+              class="run-btn ${cls} py-4 text-sm">${lbl}</button>`).join('')}
+        </div>
+        <!-- Bonus rule hint -->
+        <div class="text-center" style="font-size:10px;color:#9ca3af">
+          1+B = cross + 1 run (total 2) &nbsp;·&nbsp; 2+B = cross + 2 runs (total 3)
+        </div>
+        <!-- Row 2: extras + undo — 4 wide buttons -->
+        <div class="grid grid-cols-4 gap-1.5">
+          ${[
+            ['🏏 Wkt',  'bg-orange-100 text-orange-700 border border-orange-300','wkt', 0],
+            ['Wide',    'bg-red-50 text-red-600 border border-red-200',           'wd',  0],
+            ['No Ball', 'bg-red-50 text-red-600 border border-red-200',           'nb',  0],
+            ['↩ Undo',  'bg-white text-gray-400 border border-gray-200',          'undo',0],
+          ].map(([lbl,cls,act,val])=>`
+            <button onclick="window.recordBall('${act}',${val})"
+              class="run-btn ${cls} py-3 text-xs ${act==='undo'&&!W.lastSnap?'opacity-40 cursor-not-allowed':''}">${lbl}</button>`
+          ).join('')}
+        </div>
       </div>
 
       <!-- summaries -->
@@ -1264,13 +1293,16 @@ window.recordBall = async (act, val) => {
     W.score++;
     W.pendingBalls.push({ type:act, runs:1, extra:true, batsmanName });
   } else {
-    const runs = val;
-    W.balls.push({ type:`run${runs}`, runs, extra:false });
+    // 'runb' = bonus crossing run: val runs + 1 bonus = val+1 total
+    const isBonus  = (act === 'runb');
+    const runs     = isBonus ? val + 1 : val;
+    const ballType = isBonus ? `run${val}b` : `run${runs}`;
+    W.balls.push({ type:ballType, runs, extra:false });
     W.score += runs;
     const bt = W.batsmanStats[batsmanName]||{runs:0,balls:0,wickets:0};
     W.batsmanStats[batsmanName] = {...bt, runs:bt.runs+runs, balls:bt.balls+1};
     if (runs%2!==0) W.striker = 1-W.striker;
-    W.pendingBalls.push({ type:`run${runs}`, runs, extra:false, batsmanName });
+    W.pendingBalls.push({ type:ballType, runs, extra:false, batsmanName });
     const legal = W.balls.filter(b=>!b.extra).length;
     if (legal===6) { await finishOver(W.balls); return; }
   }
