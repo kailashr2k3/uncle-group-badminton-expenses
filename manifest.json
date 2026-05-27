@@ -1,0 +1,95 @@
+{
+  "name": "Uncle Group Sports",
+  "short_name": "Uncle Group",
+  "description": "Badminton & cricket scoring + expense tracker for Uncle Group",
+  "start_url": "/uncle-group-badminton-expenses/index.html",
+  "scope": "/uncle-group-badminton-expenses/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f9fafb",
+  "theme_color": "#1d4ed8",
+  "lang": "en",
+  "categories": [
+    "sports",
+    "utilities"
+  ],
+  "icons": [
+    {
+      "src": "icons/favicon-32.png",
+      "sizes": "32x32",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "screenshots": [],
+  "shortcuts": [
+    {
+      "name": "Cricket Scoring",
+      "short_name": "Cricket",
+      "url": "/uncle-group-badminton-expenses/cricket-scoring-app.html",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Badminton Scoring",
+      "short_name": "Badminton",
+      "url": "/uncle-group-badminton-expenses/badminton-scoring-app.html",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Expenses",
+      "short_name": "Expenses",
+      "url": "/uncle-group-badminton-expenses/index.html",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Game Stats",
+      "short_name": "Stats",
+      "url": "/uncle-group-badminton-expenses/game-stats.html",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    }
+
+  ]
+}
