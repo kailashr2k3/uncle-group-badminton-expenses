@@ -351,58 +351,63 @@ function tmplSetup() {
   </div>`;
 }
 
-// ─── Squads template — tile bucket UI ────────────────────
-// Shows all registered players as tappable tiles.
-// Tap once → Team 1 (blue). Tap again → Team 2 (green). Tap again → unassigned.
-// Guests can be added via a text input.
+// ─── Squads template — row-based explicit assignment ─────
+// Each player is a row with +T1 / +T2 buttons.
+// Once assigned: shows team badge + "→ other team" + remove.
+// Guest input at the bottom with same row treatment.
 function tmplSquads() {
   const all = W.registeredPlayers || [];
+  window.__tileRegistry = window.__tileRegistry || {};
+  let __ridx = 0;
+
+  // Build all players list: registered + any guests already added
+  const guests = [...W.squad1,...W.squad2].filter(p=>!p.id)
+    .filter((p,i,a)=>a.findIndex(x=>x.name===p.name)===i);
+  const allPlayers = [...all, ...guests];
+
   const sq1ids = new Set(W.squad1.map(p=>p.id||p.name));
   const sq2ids = new Set(W.squad2.map(p=>p.id||p.name));
 
-  // Store all players in a registry so onclick only needs a safe integer index
-  // This avoids JSON.stringify inside HTML attributes which breaks on quotes/special chars
-  window.__tileRegistry = window.__tileRegistry || {};
-  let __tileIdx = 0;
-  const tileFor = (p) => {
-    const key = p.id || p.name;
-    const inT1 = sq1ids.has(key);
-    const inT2 = sq2ids.has(key);
-    const cls = inT1
-      ? 'bg-blue-600 text-white border-blue-600'
-      : inT2
-        ? 'bg-emerald-600 text-white border-emerald-600'
-        : 'bg-white text-gray-600 border-gray-200 hover:border-gray-300';
-    const badge = inT1
-      ? `<span class="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-white text-blue-600 text-xs flex items-center justify-center font-bold border border-blue-200">1</span>`
-      : inT2
-        ? `<span class="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-white text-emerald-600 text-xs flex items-center justify-center font-bold border border-emerald-200">2</span>`
-        : '';
-    // safe integer index — no strings in the onclick attribute
-    const tidx = __tileIdx++;
-    window.__tileRegistry[tidx] = { key, name: p.name, id: p.id || null };
-    return `<div onclick="window.cycleTileByIdx(${tidx})"
-      class="relative cursor-pointer border-2 rounded-xl px-3 py-2 text-xs font-medium text-center transition-all select-none ${cls}">
-      ${p.name}${!p.id ? '<br><span class="opacity-60" style="font-size:10px">guest</span>' : ''}
-      ${badge}
-    </div>`;
+  const rowFor = (p) => {
+    const key   = p.id || p.name;
+    const inT1  = sq1ids.has(key);
+    const inT2  = sq2ids.has(key);
+    const ridx  = __ridx++;
+    window.__tileRegistry[ridx] = { key, name:p.name, id:p.id||null };
+
+    if (!inT1 && !inT2) {
+      // Unassigned — show +T1 and +T2
+      return `<div class="flex items-center justify-between px-3 py-2.5 rounded-xl border-2 border-gray-200 bg-white">
+        <span class="font-medium text-sm text-gray-800">${p.name}${!p.id?' <span class="text-xs text-gray-400">(guest)</span>':''}</span>
+        <div class="flex gap-1.5">
+          <button onclick="window.assignPlayer(${ridx},1)" class="text-xs px-3 py-1.5 rounded-full bg-blue-600 text-white font-semibold hover:bg-blue-700">+T1</button>
+          <button onclick="window.assignPlayer(${ridx},2)" class="text-xs px-3 py-1.5 rounded-full bg-emerald-600 text-white font-semibold hover:bg-emerald-700">+T2</button>
+        </div>
+      </div>`;
+    } else if (inT1) {
+      return `<div class="flex items-center justify-between px-3 py-2.5 rounded-xl border-2 border-blue-400 bg-blue-50">
+        <div class="flex items-center gap-2">
+          <span class="w-5 h-5 rounded-full bg-blue-600 text-white text-xs flex items-center justify-center font-bold flex-shrink-0">1</span>
+          <span class="font-medium text-sm text-blue-900">${p.name}${!p.id?' <span class="text-xs text-blue-400">(guest)</span>':''}</span>
+        </div>
+        <div class="flex gap-1.5">
+          <button onclick="window.assignPlayer(${ridx},2)" class="text-xs px-2.5 py-1.5 rounded-full bg-emerald-100 text-emerald-700 font-medium hover:bg-emerald-200">→T2</button>
+          <button onclick="window.assignPlayer(${ridx},0)" class="text-xs px-2.5 py-1.5 rounded-full bg-gray-100 text-gray-500 font-medium hover:bg-gray-200">✕</button>
+        </div>
+      </div>`;
+    } else {
+      return `<div class="flex items-center justify-between px-3 py-2.5 rounded-xl border-2 border-emerald-400 bg-emerald-50">
+        <div class="flex items-center gap-2">
+          <span class="w-5 h-5 rounded-full bg-emerald-600 text-white text-xs flex items-center justify-center font-bold flex-shrink-0">2</span>
+          <span class="font-medium text-sm text-emerald-900">${p.name}${!p.id?' <span class="text-xs text-emerald-400">(guest)</span>':''}</span>
+        </div>
+        <div class="flex gap-1.5">
+          <button onclick="window.assignPlayer(${ridx},1)" class="text-xs px-2.5 py-1.5 rounded-full bg-blue-100 text-blue-700 font-medium hover:bg-blue-200">→T1</button>
+          <button onclick="window.assignPlayer(${ridx},0)" class="text-xs px-2.5 py-1.5 rounded-full bg-gray-100 text-gray-500 font-medium hover:bg-gray-200">✕</button>
+        </div>
+      </div>`;
+    }
   };
-
-  const allTiles = all.map(tileFor).join('');
-  const guestTiles = W.squad1.filter(p=>!p.id).map(tileFor).join('') +
-                     W.squad2.filter(p=>!p.id).map(p => {
-                       const key = p.name;
-                       const inT1 = sq1ids.has(key);
-                       const inT2 = sq2ids.has(key);
-                       if (!inT1 && !inT2) return '';
-                       return tileFor(p);
-                     }).join('');
-
-  const legend = `<div class="flex gap-3 text-xs">
-    <span class="flex items-center gap-1.5"><span class="w-4 h-4 rounded bg-blue-600 flex items-center justify-center text-white font-bold" style="font-size:9px">1</span>${W.team1} (${W.squad1.length})</span>
-    <span class="flex items-center gap-1.5"><span class="w-4 h-4 rounded bg-emerald-600 flex items-center justify-center text-white font-bold" style="font-size:9px">2</span>${W.team2} (${W.squad2.length})</span>
-    <span class="flex items-center gap-1.5"><span class="w-4 h-4 rounded border-2 border-gray-200"></span>Unassigned</span>
-  </div>`;
 
   const canLock = W.squad1.length >= 2 && W.squad2.length >= 2;
 
@@ -412,37 +417,25 @@ function tmplSquads() {
       <div class="text-xs text-gray-400 mt-0.5">${W.overs} overs · −${W.penalty} per wicket</div>
     </div>
 
-    <div class="bg-blue-50 border border-blue-100 rounded-xl p-3 text-xs text-blue-700">
-      Tap a player once to add to <strong>${W.team1}</strong> (🟦 1),
-      tap again to move to <strong>${W.team2}</strong> (🟩 2),
-      tap once more to remove.
+    <!-- Player rows -->
+    <div class="flex flex-col gap-2">
+      ${allPlayers.length
+        ? allPlayers.map(rowFor).join('')
+        : '<p class="text-sm text-gray-400 text-center py-4">No players loaded</p>'}
     </div>
 
-    ${legend}
-
-    <!-- Player tiles -->
-    <div>
-      <div class="text-xs font-medium text-gray-500 mb-2">Registered players</div>
-      <div class="grid grid-cols-3 gap-2">
-        ${allTiles || '<span class="text-xs text-gray-400 col-span-3">No players loaded</span>'}
-      </div>
-    </div>
-
-    <!-- Guest add -->
-    <div>
+    <!-- Guest add — always visible at bottom of list -->
+    <div class="border-t border-gray-100 pt-3">
       <div class="text-xs font-medium text-gray-500 mb-1.5">Add guest player</div>
       <div class="flex gap-2">
         <input id="guestNameInput" placeholder="Guest name…"
-          class="flex-1 border rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:border-green-500"/>
-        <button onclick="window.addGuestTile()" class="px-3 bg-gray-600 text-white rounded-lg text-xs font-semibold hover:bg-gray-700">Add</button>
+          class="flex-1 border rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-green-500"/>
+        <button onclick="window.addGuestTile()" class="px-4 bg-gray-600 text-white rounded-lg text-sm font-semibold hover:bg-gray-700">Add</button>
       </div>
-      ${(W.squad1.filter(p=>!p.id).length + W.squad2.filter(p=>!p.id).length) > 0 ? `
-      <div class="grid grid-cols-3 gap-2 mt-2">
-        ${[...W.squad1,...W.squad2].filter(p=>!p.id).filter((p,i,a)=>a.findIndex(x=>x.name===p.name)===i).map(tileFor).join('')}
-      </div>` : ''}
+      <p class="text-xs text-gray-400 mt-1">Guest will appear in the list above — use +T1 or +T2 to assign.</p>
     </div>
 
-    <!-- Team summary strips -->
+    <!-- Team summary -->
     <div class="grid grid-cols-2 gap-2">
       <div class="bg-blue-50 border border-blue-200 rounded-xl p-2.5">
         <div class="text-xs font-bold text-blue-700 mb-1">${W.team1} (${W.squad1.length})</div>
@@ -457,7 +450,7 @@ function tmplSquads() {
     <button id="squadsNextBtn"
       class="w-full bg-green-700 text-white rounded-xl py-3 font-semibold hover:bg-green-800 disabled:opacity-40"
       ${canLock?'':'disabled'}>
-      ${canLock ? 'Lock Squads & Start Innings 1 →' : 'Add at least 2 players per team'}
+      ${canLock ? 'Lock Squads & Start →' : 'Assign at least 2 players per team'}
     </button>
     <button onclick="setStep(0)" class="text-xs text-gray-400 text-center hover:text-gray-600">← Back to setup</button>
   </div>`;
@@ -581,61 +574,77 @@ function tmplScoring() {
     </div>
 
     <div class="p-4 flex flex-col gap-3">
-      <!-- between-over prompt — chip selectors for bowler + pair -->
+      <!-- between-over panel — full-width rows, no modal -->
       ${W.overJustDone&&!inningsOver?`<div class="bg-teal-50 border border-teal-200 rounded-xl p-4 flex flex-col gap-4">
-        <div class="text-sm font-semibold text-teal-800">Over ${W.overNum-1} done — pick bowler & pair</div>
+        <div class="text-sm font-semibold text-teal-800">Over ${W.overNum-1} complete — set next over</div>
 
-        <!-- Bowler chips -->
+        <!-- Bowler rows -->
         <div>
-          <div class="text-xs font-medium text-gray-600 mb-1.5">
+          <div class="text-xs font-semibold text-gray-600 uppercase tracking-wide mb-2">
             Bowler — ${fieldingTeam()}
-            ${W.needsBowlerChange?'<span class="text-red-500 ml-1 font-semibold">⚠ must change</span>':''}
+            ${W.needsBowlerChange?'<span class="text-red-500 ml-1 normal-case font-semibold">⚠ must change</span>':''}
           </div>
-          <div class="flex flex-wrap gap-2">
+          <div class="flex flex-col gap-1.5">
             ${fieldingSquad().map((p,i)=>{
-              const name=p.name;
+              const name = p.name;
               const isSelected = name===W.currentBowler;
               const isLast = name===W.lastBowler;
               const st = W.bowlerStats[name];
-              const statStr = st ? st.overs+'ov '+st.wickets+'w' : '';
-              const cls = isLast
-                ? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed'
-                : isSelected
-                  ? 'bg-blue-600 text-white border-blue-600'
-                  : 'bg-white text-gray-700 border-gray-300 hover:border-blue-400 hover:bg-blue-50';
               const tidx = 1000+i;
               window.__tileRegistry = window.__tileRegistry||{};
               window.__tileRegistry[tidx] = { name, isLast };
-              return '<button onclick="window.selectBowler('+tidx+')" '+(isLast?'disabled':'')+' class="text-xs px-3 py-1.5 rounded-full border-2 font-medium transition-all '+cls+'">'+name+(isLast?' ✗':'')+(statStr?' · '+statStr:'')+'</button>';
+              const rowCls = isLast
+                ? 'border-gray-200 bg-gray-50 cursor-not-allowed opacity-50'
+                : isSelected
+                  ? 'border-blue-500 bg-blue-600 text-white'
+                  : 'border-gray-200 bg-white hover:border-blue-400 hover:bg-blue-50';
+              return '<button onclick="window.selectBowler('+tidx+')" '+(isLast?'disabled':'')+
+                ' class="w-full flex items-center justify-between px-4 py-3 rounded-xl border-2 transition-all '+rowCls+'">'+
+                '<div class="flex items-center gap-2">'+
+                (isSelected?'<span class="text-lg">✓</span>':'')+
+                '<span class="font-medium text-sm">'+name+'</span>'+
+                (isLast?'<span class="text-xs bg-gray-200 text-gray-500 rounded-full px-2 py-0.5">bowled last over</span>':'')+
+                '</div>'+
+                (st?'<span class="text-xs opacity-70">'+st.overs+'ov '+st.runs+'r '+st.wickets+'w</span>':'<span class="text-xs opacity-50">0 overs</span>')+
+                '</button>';
             }).join('')}
           </div>
-          ${W.needsBowlerChange?'<p class="text-xs text-red-500 mt-1">Same bowler two overs in a row not allowed.</p>':''}
         </div>
 
-        <!-- Batting pair chips -->
+        <!-- Batting pair rows -->
         <div>
-          <div class="text-xs font-medium text-gray-600 mb-1.5">Batting pair — ${battingTeam()}</div>
-          <div class="flex flex-wrap gap-2">
+          <div class="text-xs font-semibold text-gray-600 uppercase tracking-wide mb-1">Batting pair — ${battingTeam()}</div>
+          <div class="text-xs text-gray-400 mb-2">1st tap = striker ★ · 2nd tap = non-striker · tap again to remove</div>
+          <div class="flex flex-col gap-1.5">
             ${battingSquad().map((p,i)=>{
-              const name=p.name;
+              const name = p.name;
               const isP1 = pair?.p1?.name===name;
               const isP2 = pair?.p2?.name===name;
-              const cls = isP1
-                ? 'bg-blue-600 text-white border-blue-600'
-                : isP2
-                  ? 'bg-emerald-600 text-white border-emerald-600'
-                  : 'bg-white text-gray-700 border-gray-300 hover:border-gray-400';
-              const label = isP1 ? name+' ★' : isP2 ? name+' ·' : name;
+              const st = W.batsmanStats[name];
               const tidx = 2000+i;
               window.__tileRegistry[tidx] = { name, id: p.id||null };
-              return '<button onclick="window.cyclePairChip('+tidx+')" class="text-xs px-3 py-1.5 rounded-full border-2 font-medium transition-all '+cls+'">'+label+'</button>';
+              const rowCls = isP1
+                ? 'border-blue-500 bg-blue-600 text-white'
+                : isP2
+                  ? 'border-emerald-500 bg-emerald-600 text-white'
+                  : 'border-gray-200 bg-white hover:border-gray-400';
+              const leftLabel = isP1
+                ? '<span class="text-lg mr-1">★</span><span class="font-semibold">'+name+'</span><span class="text-xs opacity-70 ml-1">striker</span>'
+                : isP2
+                  ? '<span class="text-lg mr-1">·</span><span class="font-semibold">'+name+'</span><span class="text-xs opacity-70 ml-1">non-striker</span>'
+                  : '<span class="font-medium text-gray-700">'+name+'</span>';
+              const rightLabel = st
+                ? '<span class="text-xs opacity-70">'+st.runs+' ('+st.balls+'b)</span>'
+                : '<span class="text-xs opacity-40">tap to bat</span>';
+              return '<button onclick="window.cyclePairChip('+tidx+')" class="w-full flex items-center justify-between px-4 py-3 rounded-xl border-2 transition-all '+rowCls+'">'+
+                '<div class="flex items-center">'+leftLabel+'</div>'+rightLabel+
+                '</button>';
             }).join('')}
           </div>
-          <div class="text-xs text-gray-400 mt-1">Tap to set striker (★) → non-striker (·) → remove</div>
         </div>
 
         <button onclick="window.keepPairAndBowler()"
-          class="w-full text-sm bg-teal-600 text-white rounded-xl py-2.5 font-semibold hover:bg-teal-700 disabled:opacity-40 disabled:cursor-not-allowed"
+          class="w-full text-sm bg-teal-600 text-white rounded-xl py-3 font-semibold hover:bg-teal-700 disabled:opacity-40 disabled:cursor-not-allowed"
           ${W.needsBowlerChange||!pair?.p1||!pair?.p2?'disabled':''}>
           ✓ Start Over ${W.overNum}
         </button>
@@ -920,24 +929,29 @@ async function loadRegisteredPlayers() {
   W.registeredPlayers = data || [];
 }
 
-// Cycle a player tile: unassigned → team1 → team2 → unassigned
-// Uses integer index to avoid any strings in HTML onclick attributes
-window.cycleTileByIdx = (tidx) => {
-  const entry = window.__tileRegistry && window.__tileRegistry[tidx];
+// Explicit team assignment — team 1, 2, or 0 (remove)
+// No ambiguous cycling — each button says exactly what it does
+window.assignPlayer = (ridx, team) => {
+  const entry = window.__tileRegistry && window.__tileRegistry[ridx];
   if (!entry) return;
   const { key, name, id } = entry;
-  const inT1 = W.squad1.some(p=>(p.id||p.name)===key);
-  const inT2 = W.squad2.some(p=>(p.id||p.name)===key);
-  if (!inT1 && !inT2) {
-    W.squad1.push({ id: id||null, name });
-  } else if (inT1) {
-    W.squad1 = W.squad1.filter(p=>(p.id||p.name)!==key);
-    W.squad2.push({ id: id||null, name });
-  } else {
-    W.squad2 = W.squad2.filter(p=>(p.id||p.name)!==key);
-  }
+  // Remove from both teams first
+  W.squad1 = W.squad1.filter(p=>(p.id||p.name)!==key);
+  W.squad2 = W.squad2.filter(p=>(p.id||p.name)!==key);
+  // Then assign to requested team
+  if (team === 1) W.squad1.push({ id:id||null, name });
+  if (team === 2) W.squad2.push({ id:id||null, name });
   renderStep();
 };
+
+// Keep cycleTileByIdx as alias for any legacy callers
+window.cycleTileByIdx = (tidx) => window.assignPlayer(tidx, (() => {
+  const e = window.__tileRegistry?.[tidx];
+  if (!e) return 0;
+  const inT1 = W.squad1.some(p=>(p.id||p.name)===e.key);
+  const inT2 = W.squad2.some(p=>(p.id||p.name)===e.key);
+  return !inT1&&!inT2 ? 1 : inT1 ? 2 : 0;
+})());
 
 // Add a guest player (starts unassigned, first tap goes to team 1)
 window.addGuestTile = () => {
