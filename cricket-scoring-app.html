@@ -602,7 +602,7 @@ function tmplScoring() {
     <div class="${heroColor} p-5 text-white text-center">
       <div class="text-xs font-semibold opacity-70 mb-1">${battingTeam()} batting</div>
       <div class="text-5xl font-bold leading-none">${net}<span class="text-2xl opacity-60"> (${W.wickets}W)</span></div>
-      <div class="text-xs opacity-70 mt-1">Over ${Math.min(W.overNum-1,W.overs)}.${legalBalls} of ${W.overs} · Gross ${W.score} − ${W.penalties} pen</div>
+      <div class="text-xs opacity-70 mt-1">${inningsOver ? `All ${W.overs} overs complete` : `Over ${Math.min(W.overNum-1,W.overs)}.${legalBalls} of ${W.overs}`} · Gross ${W.score} − ${W.penalties} pen</div>
       ${isChase&&needed!==null?`<div class="mt-2 inline-block bg-white bg-opacity-20 rounded-full px-3 py-1 text-xs font-semibold">Need ${Math.max(0,needed)} off ${Math.max(0,ballsLeft)} balls</div>`:''}
     </div>
 
