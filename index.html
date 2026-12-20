@@ -8,7 +8,8 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     /* balance tabs */
-    .bal-tab-active { background:#1e40af; color:#fff; border-color:#1e40af; }
+    /* !important: otherwise Tailwind's hover:bg-gray-50 wins while hovering and the active pill turns white-on-white */
+    .bal-tab-active, .sess-tab-active { background:#1e40af !important; color:#fff !important; border-color:#1e40af !important; }
     /* player row card */
     .player-row { display:flex; align-items:center; gap:12px; padding:10px 12px; background:#fff; border:0.5px solid #e5e7eb; border-radius:12px; cursor:pointer; transition:box-shadow .15s, border-color .15s; }
     .player-row:hover { box-shadow:0 2px 8px rgba(0,0,0,.07); border-color:#d1d5db; }
@@ -21,8 +22,6 @@
     .av-blu  { background:#E6F1FB; color:#185FA5; }
     .pr-bar-bg { height:3px; background:#e5e7eb; border-radius:2px; overflow:hidden; margin-top:4px; }
     .pr-bar-fill { height:3px; border-radius:2px; }
-    /* session tabs */
-    .sess-tab-active { background:#1e40af; color:#fff; border-color:#1e40af; }
     /* expense session card */
     .exp-card { background:#fff; border:0.5px solid #e5e7eb; border-radius:12px; padding:12px; }
     .exp-dot-row { display:flex; flex-wrap:wrap; gap:5px; margin-top:8px; }
@@ -44,22 +43,48 @@
     .tl-row:last-child { border:none; }
     .tl-dot { width:8px; height:8px; border-radius:50%; margin-top:4px; flex-shrink:0; }
     @media(max-width:500px){ #drawerPanel{ max-width:100%; } }
+    /* clickable player chips (avatars / names) */
+    [data-player] { cursor:pointer; }
+    .chip-av { position:relative; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:600; flex-shrink:0; transition:transform .12s; }
+    .chip-av:hover { transform:translateY(-1px); }
+    .chip-badge { position:absolute; bottom:-2px; right:-2px; width:13px; height:13px; border-radius:50%; background:#374151; color:#fff; font-size:8px; display:flex; align-items:center; justify-content:center; font-weight:700; border:1.5px solid #fff; }
+    /* keyboard focus */
+    .player-row:focus-visible, [data-player]:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible, a:focus-visible { outline:2px solid #2563eb; outline-offset:2px; }
+    /* nav: scroll horizontally on small screens instead of wrapping */
+    .nav-scroll { scrollbar-width:none; }
+    .nav-scroll::-webkit-scrollbar { display:none; }
+    @media (max-width:640px) {
+      .nav-scroll { -webkit-mask-image:linear-gradient(to right,#000 80%,transparent); mask-image:linear-gradient(to right,#000 80%,transparent); padding-right:24px; }
+    }
+    /* loading skeleton */
+    .skel { background:linear-gradient(90deg,#f3f4f6 25%,#e5e7eb 37%,#f3f4f6 63%); background-size:400% 100%; animation:skel 1.4s ease infinite; border-radius:12px; }
+    @keyframes skel { 0%{background-position:100% 50%} 100%{background-position:0 50%} }
+    /* toast */
+    #toast { position:fixed; left:50%; bottom:24px; transform:translate(-50%,20px); opacity:0; pointer-events:none; transition:opacity .2s, transform .2s; z-index:60; }
+    #toast.show { opacity:1; transform:translate(-50%,0); }
+    @media (prefers-reduced-motion: reduce) { .skel, .chip-av, #toast { animation:none; transition:none; } }
   </style>
 </head>
 <body class="bg-gray-50 text-gray-900">
   <div class="max-w-6xl mx-auto p-4 sm:p-6">
     <!-- Shared nav -->
-        <nav class="flex flex-wrap items-center gap-1 mb-6 bg-white rounded-2xl shadow px-4 py-3">
-      <span class="font-bold text-sm text-gray-800 mr-4">Uncle Group</span>
-      <a href="index.html"    class="text-xs px-3 py-1.5 rounded-full bg-blue-600 text-white font-medium">💰 Expenses</a>
-      <a href="cricket-scoring-app.html"  class="text-xs px-3 py-1.5 rounded-full text-gray-500 hover:bg-gray-100">🏏 Scoring App</a>
-      <a href="badminton-scoring-app.html"class="text-xs px-3 py-1.5 rounded-full text-gray-500 hover:bg-gray-100">🏸 Badminton</a>
-      <a href="game-stats.html"    class="text-xs px-3 py-1.5 rounded-full text-gray-500 hover:bg-gray-100">📊 Cricket Stats</a>
-      <a href="year-wrap.html" class="text-xs px-3 py-1.5 rounded-full bg-violet-100 text-violet-800 font-semibold hover:bg-violet-200 whitespace-nowrap">🏆 Year Wrap 2026</a>
-      <div class="ml-auto">
-        <button id="adminToggle" class="text-sm px-3 py-1.5 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-600">Admin</button>
+    <nav aria-label="Main" class="flex items-center gap-2 mb-6 bg-white rounded-2xl shadow px-4 py-3">
+      <span class="font-bold text-sm text-gray-800 mr-2 whitespace-nowrap">Uncle Group</span>
+      <div class="nav-scroll flex items-center gap-1 overflow-x-auto flex-1 min-w-0">
+        <a href="index.html" aria-current="page" class="text-xs px-3 py-1.5 rounded-full bg-blue-600 text-white font-medium whitespace-nowrap">💰 Expenses</a>
+        <a href="cricket-scoring-app.html" class="text-xs px-3 py-1.5 rounded-full text-gray-500 hover:bg-gray-100 whitespace-nowrap">🏏 Scoring App</a>
+        <a href="badminton-scoring-app.html" class="text-xs px-3 py-1.5 rounded-full text-gray-500 hover:bg-gray-100 whitespace-nowrap">🏸 Badminton</a>
+        <a href="game-stats.html" class="text-xs px-3 py-1.5 rounded-full text-gray-500 hover:bg-gray-100 whitespace-nowrap">📊 Cricket Stats</a>
+        <a href="year-wrap.html" class="text-xs px-3 py-1.5 rounded-full bg-violet-100 text-violet-800 font-semibold hover:bg-violet-200 whitespace-nowrap">🏆 Year Wrap 2026</a>
       </div>
+      <button id="adminToggle" aria-expanded="false" aria-controls="adminPanel" class="text-sm px-3 py-1.5 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-600 flex-shrink-0">Admin</button>
     </nav>
+
+    <!-- Load error banner -->
+    <div id="loadError" class="hidden mb-4 rounded-xl bg-red-50 border border-red-200 text-red-800 text-sm px-4 py-3 flex items-center justify-between gap-3" role="alert">
+      <span>Couldn't load some data. Check your connection and try again.</span>
+      <button id="retryLoad" class="text-xs px-3 py-1.5 rounded-full bg-red-600 text-white font-medium hover:bg-red-700">Retry</button>
+    </div>
     <header class="mb-6">
       <h1 class="text-2xl font-bold">Uncle Group Sports Expenses</h1>
     </header>
@@ -90,8 +115,11 @@
               <button data-filter="credit"   class="bal-tab text-xs px-3 py-1 rounded-full border border-gray-200 text-gray-500 hover:bg-gray-50">Credit</button>
               <button data-filter="settled"  class="bal-tab text-xs px-3 py-1 rounded-full border border-gray-200 text-gray-500 hover:bg-gray-50">Settled</button>
             </div>
+            <!-- Search -->
+            <input id="balSearch" type="search" placeholder="Search player…" aria-label="Search players"
+                   class="text-xs border border-gray-200 rounded-full px-3 py-1 w-36 bg-white" />
             <!-- Sort -->
-            <select id="balSort" class="text-xs border rounded-full px-3 py-1 text-gray-600 bg-white">
+            <select id="balSort" aria-label="Sort balances" class="text-xs border rounded-full px-3 py-1 text-gray-600 bg-white">
               <option value="debt">Biggest debt first</option>
               <option value="credit">Biggest credit first</option>
               <option value="alpha">A → Z</option>
@@ -101,7 +129,9 @@
         <!-- Summary strip -->
         <div class="flex flex-wrap gap-3 mb-4" id="balSummaryStrip"></div>
         <!-- Card grid -->
-        <div id="balancesBody" class="flex flex-col gap-2"></div>
+        <div id="balancesBody" class="flex flex-col gap-2" aria-live="polite">
+          <div class="skel h-16"></div><div class="skel h-16"></div><div class="skel h-16"></div>
+        </div>
       </div>
 
       <!-- Sessions: split timeline + attendance grid side by side -->
@@ -131,9 +161,11 @@
       <!-- Expenses timeline + Attendance leaderboard side by side on desktop -->
       <div class="bg-white rounded-2xl shadow p-4">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
-          <h2 class="text-lg font-semibold">Recent Expenses</h2>
-          <div class="flex items-center gap-2">
+          <div class="flex items-baseline gap-2">
+            <h2 class="text-lg font-semibold">Recent Expenses</h2>
             <div id="expTotalStrip" class="text-xs text-gray-400"></div>
+          </div>
+          <div class="flex items-center gap-2">
             <button id="expPrev" class="text-xs px-2 py-1 border rounded-lg hover:bg-gray-50 disabled:opacity-40">← Prev</button>
             <span id="expPageInfo" class="text-xs text-gray-500 min-w-12 text-center">1 / 1</span>
             <button id="expNext" class="text-xs px-2 py-1 border rounded-lg hover:bg-gray-50 disabled:opacity-40">Next →</button>
@@ -147,7 +179,7 @@
       <div class="bg-white rounded-2xl shadow p-4">
         <div class="flex items-center justify-between mb-3">
           <h2 class="text-lg font-semibold">Attendance Totals</h2>
-          <select id="attLeaderLimit" class="border rounded px-2 py-1 text-sm">
+          <select id="attLeaderLimit" aria-label="How many players to show" class="border rounded px-2 py-1 text-sm">
             <option value="10" selected>Top 10</option>
             <option value="20">Top 20</option>
             <option value="0">All</option>
@@ -238,6 +270,61 @@
     window.supabase = supabase;
     const SITE_URL = "https://kailashr2k3.github.io/uncle-group-badminton-expenses/";
 
+    /* ===== Shared UI helpers ===== */
+    /* Escape text before putting it into innerHTML (names/notes come from the DB) */
+    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+    const money = (n) => `$${Number(n || 0).toFixed(2)}`;
+
+    /* "2026-12-12" -> "Sat, 12 Dec" (adds the year only when it isn't the current one) */
+    function fmtDate(iso) {
+      if (!iso) return '';
+      const [y, m, d] = String(iso).slice(0, 10).split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      if (isNaN(dt)) return esc(iso);
+      const opts = { weekday: 'short', day: 'numeric', month: 'short' };
+      if (y !== new Date().getFullYear()) opts.year = 'numeric';
+      return dt.toLocaleDateString('en-GB', opts);
+    }
+
+    /* One colour per player, the same everywhere on the page */
+    const AV_COLORS = [
+      ['#E6F1FB','#185FA5'], ['#EAF3DE','#3B6D11'], ['#FCEBEB','#A32D2D'], ['#FAEEDA','#633806'],
+      ['#E1F5EE','#0F6E56'], ['#F1ECFB','#5B3A9E'], ['#FCE9F3','#9D2A66'], ['#EEF0F3','#4B5563'],
+    ];
+    function playerColor(name) {
+      let h = 0;
+      for (const ch of String(name)) h = (h * 31 + ch.codePointAt(0)) >>> 0;
+      return AV_COLORS[h % AV_COLORS.length];
+    }
+
+    /* Clickable avatar chip that opens the player drawer */
+    function avatarChip(name, { size = 28, slots = 1, ring = false, decorative = false } = {}) {
+      const [bg, fg] = playerColor(name);
+      const badge = slots > 1 ? `<span class="chip-badge">${slots}</span>` : '';
+      const label = `${name}${slots > 1 ? ` (${slots} slots)` : ''}`;
+      /* decorative = inside an element that is already clickable */
+      const attrs = decorative
+        ? 'aria-hidden="true"'
+        : `data-player="${esc(name)}" role="button" tabindex="0" title="${esc(label)}" aria-label="${esc(label)}"`;
+      return `<div class="chip-av" ${attrs}
+        style="width:${size}px;height:${size}px;background:${bg};color:${fg};font-size:${Math.round(size * 0.34)}px;${ring ? 'border:1.5px solid #fff;' : ''}">${esc(initials(name))}${badge}</div>`;
+    }
+
+    let toastTimer;
+    function toast(msg, kind = 'ok') {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.toggle('bg-gray-900', kind === 'ok');
+      el.classList.toggle('bg-red-600', kind === 'error');
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 3000);
+    }
+
+    /* Track fetch failures so we can show one banner instead of silently empty lists */
+    let LOAD_FAILED = false;
+    function onFetchError(error) { console.error(error); LOAD_FAILED = true; }
+
     /* ===== UI handles ===== */
     const adminPanel = document.getElementById('adminPanel');
     const adminToggle = document.getElementById('adminToggle');
@@ -250,7 +337,12 @@
     /* ===== Admin toggle/auth ===== */
     adminToggle.addEventListener('click', async () => {
       adminPanel.classList.toggle('hidden');
-      if (!adminPanel.classList.contains('hidden')) {
+      const open = !adminPanel.classList.contains('hidden');
+      adminToggle.setAttribute('aria-expanded', String(open));
+      adminToggle.classList.toggle('bg-blue-50', open);
+      adminToggle.classList.toggle('text-blue-700', open);
+      if (open) {
+        adminPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
         updateAuthStatus();
         const user = await getUser();
         if (!user) { await signInFlow(); }
@@ -275,8 +367,8 @@
         email,
         options: { emailRedirectTo: SITE_URL }
       });
-      if (error) alert(error.message);
-      else alert("Magic link sent! Check your inbox.");
+      if (error) toast(error.message, 'error');
+      else toast("Magic link sent! Check your inbox.");
     }
 
     async function fetchExpenses() {
@@ -285,7 +377,7 @@
         .select('id,date,amount,description')
         .order('date', { ascending: false })
         .limit(10);
-      if (error) { console.error(error); return []; }
+      if (error) { onFetchError(error); return []; }
       return data || [];
     }
 
@@ -308,14 +400,13 @@
       container.innerHTML = limited.map(([name, total], i) => {
         const pct = max > 0 ? Math.round((total / max) * 100) : 0;
         const rank = i + 1;
-        const rankCls = rank === 1 ? 'text-amber-500 font-semibold'
-                      : rank === 2 ? 'text-gray-400 font-semibold'
-                      : rank === 3 ? 'text-orange-400 font-semibold'
-                      : 'text-gray-300';
+        const medal = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : '';
         return `
-          <div class="flex items-center gap-3 py-2 border-b border-gray-100 last:border-0">
-            <span class="text-xs w-5 text-right ${rankCls}">${rank}</span>
-            <span class="text-sm font-medium w-24 truncate">${name}</span>
+          <div class="flex items-center gap-3 py-2 border-b border-gray-100 last:border-0 hover:bg-gray-50 rounded-lg px-1 -mx-1"
+               data-player="${esc(name)}" role="button" tabindex="0" aria-label="${esc(name)}: ${total} slots">
+            <span class="${medal ? 'text-base' : 'text-xs'} w-5 text-right text-gray-500 font-semibold">${medal || rank}</span>
+            ${avatarChip(name, { size: 24, decorative: true })}
+            <span class="text-sm font-medium w-32 truncate" title="${esc(name)}">${esc(name)}</span>
             <div class="flex-1 h-2 bg-gray-100 rounded-full overflow-hidden">
               <div class="h-2 rounded-full bg-blue-500" style="width:${pct}%"></div>
             </div>
@@ -343,7 +434,7 @@
     /* ===== Data fetch ===== */
     async function fetchPlayers() {
       const { data, error } = await supabase.from('players').select('*').order('name');
-      if (error) { console.error(error); return []; }
+      if (error) { onFetchError(error); return []; }
       return data || [];
     }
 
@@ -353,7 +444,7 @@
         .select('*')
         .order('date', { ascending: false })
         .limit(500);
-      if (error) { console.error(error); return []; }
+      if (error) { onFetchError(error); return []; }
       return data || [];
     }
 
@@ -362,7 +453,7 @@
         .from('attendance')
         .select('id,date,slots,player_id,players(name)')
         .order('date', { ascending: false });
-      if (error) { console.error(error); return []; }
+      if (error) { onFetchError(error); return []; }
       return data || [];
     }
 
@@ -371,7 +462,7 @@
         .from('payments')
         .select('id,date,amount,note,player_id,players(name)')
         .order('date', { ascending: false });
-      if (error) { console.error(error); return []; }
+      if (error) { onFetchError(error); return []; }
       return data || [];
     }
 
@@ -380,7 +471,7 @@
         .from('balance_view')
         .select('*')
         .order('name');
-      if (error) { console.error(error); return []; }
+      if (error) { onFetchError(error); return []; }
       return data || [];
     }
 
@@ -404,38 +495,27 @@
       const start = (SESS_PAGE.page - 1) * SESS_PAGE.pageSize;
       const pageDates = allDates.slice(start, start + SESS_PAGE.pageSize);
       const byDate = new Map(pageDates.map(d => [d, allByDate.get(d)]));
-      const avColors = ['#E6F1FB:#185FA5','#EAF3DE:#3B6D11','#FCEBEB:#A32D2D','#f3f4f6:#6b7280','#FAEEDA:#633806'];
       body.innerHTML = [...byDate.entries()].map(([date, items]) => {
         const dayTotal    = items.reduce((s,r) => s + Number(r.split_amount), 0);
-        const desc        = items[0]?.description || 'Session';
-        const playerCount = new Set(items.map(r => r.player_name)).size;
+        const desc        = esc(items[0]?.description || 'Session');
+        const uniquePlayers = [...new Set(items.map(r => r.player_name))];
+        const playerCount = uniquePlayers.length;
 
-        /* stable colour per player within this session */
-        const playerIdx = new Map();
-        items.forEach(r => { if (!playerIdx.has(r.player_name)) playerIdx.set(r.player_name, playerIdx.size); });
-
-        /* mini avatar stack for the summary row (up to 5) */
-        const uniquePlayers = [...playerIdx.keys()];
-        const avatarStack = uniquePlayers.slice(0, 5).map((pname, i) => {
-          const ci = i % avColors.length;
-          const [bg, fg] = avColors[ci].split(':');
-          const ini = pname.trim().split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2);
-          return `<div style="width:22px;height:22px;border-radius:50%;background:${bg};color:${fg};display:flex;align-items:center;justify-content:center;font-size:8px;font-weight:700;margin-left:${i>0?'-6px':'0'};border:1.5px solid #fff;flex-shrink:0">${ini}</div>`;
-        }).join('');
+        /* mini avatar stack for the summary row (up to 5) — decorative, the summary itself toggles */
+        const avatarStack = uniquePlayers.slice(0, 5).map((pname, i) =>
+          `<div style="margin-left:${i > 0 ? '-6px' : '0'}">${avatarChip(pname, { size: 22, ring: true, decorative: true })}</div>`
+        ).join('');
         const extraCount = uniquePlayers.length > 5 ? `<div style="width:22px;height:22px;border-radius:50%;background:#e5e7eb;color:#6b7280;display:flex;align-items:center;justify-content:center;font-size:8px;font-weight:700;margin-left:-6px;border:1.5px solid #fff;flex-shrink:0">+${uniquePlayers.length - 5}</div>` : '';
 
-        /* per-player detail rows */
-        const playerRows = items.map(r => {
-          const ci = playerIdx.get(r.player_name) % avColors.length;
-          const [bg, fg] = avColors[ci].split(':');
-          const ini = r.player_name.trim().split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2);
-          return `<div style="display:flex;align-items:center;gap:10px;padding:6px 0;border-top:0.5px solid #f9fafb">
-            <div style="width:28px;height:28px;border-radius:50%;background:${bg};color:${fg};display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:600;flex-shrink:0">${ini}</div>
-            <span style="flex:1;font-size:13px;color:#374151">${r.player_name}</span>
+        /* per-player detail rows — whole row opens the player's drawer */
+        const playerRows = items.map(r => `
+          <div data-player="${esc(r.player_name)}" role="button" tabindex="0" class="hover:bg-gray-50 rounded-lg"
+               style="display:flex;align-items:center;gap:10px;padding:6px 4px;border-top:0.5px solid #f9fafb">
+            ${avatarChip(r.player_name, { size: 28, decorative: true })}
+            <span style="flex:1;font-size:13px;color:#374151">${esc(r.player_name)}</span>
             <span style="font-size:11px;color:#9ca3af;margin-right:8px">${r.slots} slot${Number(r.slots) !== 1 ? 's' : ''}</span>
-            <span style="font-size:13px;font-weight:600;color:#dc2626;min-width:56px;text-align:right">−$${Number(r.split_amount).toFixed(2)}</span>
-          </div>`;
-        }).join('');
+            <span style="font-size:13px;font-weight:600;color:#dc2626;min-width:56px;text-align:right">−${money(r.split_amount)}</span>
+          </div>`).join('');
 
         return `<details class="split-session" style="border-bottom:0.5px solid #f3f4f6">
           <summary style="list-style:none;display:flex;align-items:center;gap:10px;padding:11px 0;cursor:pointer;user-select:none">
@@ -444,7 +524,7 @@
             </div>
             <div style="flex:1;min-width:0">
               <div style="display:flex;align-items:baseline;gap:6px;flex-wrap:wrap">
-                <span style="font-size:13px;font-weight:600;color:#111">${date}</span>
+                <span style="font-size:13px;font-weight:600;color:#111">${fmtDate(date)}</span>
                 <span style="font-size:12px;color:#374151">${desc}</span>
               </div>
               <div style="display:flex;align-items:center;gap:6px;margin-top:3px">
@@ -452,7 +532,7 @@
                 <span style="font-size:11px;color:#9ca3af">${playerCount} player${playerCount !== 1 ? 's' : ''}</span>
               </div>
             </div>
-            <span style="font-size:14px;font-weight:700;color:#dc2626;white-space:nowrap">$${dayTotal.toFixed(2)}</span>
+            <span style="font-size:14px;font-weight:700;color:#dc2626;white-space:nowrap">${money(dayTotal)}</span>
           </summary>
           <div style="padding:4px 0 10px 28px">
             ${playerRows}
@@ -521,21 +601,11 @@
       const pageDates = allDates.slice(start, start + SESS_PAGE.pageSize);
       /* group by date, collect player names + slots */
       const byDate = new Map(pageDates.map(d => [d, allByDate.get(d)]));
-      /* all unique players across all sessions for the grid header */
-      const allPlayers = [...new Set(rows.map(r => r.players?.name ?? '?'))].sort();
-      const avColors = ['#E6F1FB:#185FA5','#EAF3DE:#3B6D11','#FCEBEB:#A32D2D','#f3f4f6:#6b7280','#FAEEDA:#633806'];
-
       body.innerHTML = [...byDate.entries()].map(([date, attendees]) => {
         const total = attendees.reduce((s,a)=>s+a.slots,0);
-        const dots = attendees.map((a,i) => {
-          const ci = allPlayers.indexOf(a.name) % avColors.length;
-          const [bg,fg] = avColors[ci >= 0 ? ci : i % avColors.length].split(':');
-          const ini = a.name.trim().split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2);
-          const slots = a.slots > 1 ? `<span style="position:absolute;bottom:-1px;right:-1px;width:12px;height:12px;border-radius:50%;background:#374151;color:#fff;font-size:7px;display:flex;align-items:center;justify-content:center;font-weight:700">${a.slots}</span>` : '';
-          return `<div style="position:relative;width:30px;height:30px;border-radius:50%;background:${bg};color:${fg};display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:600;flex-shrink:0" title="${a.name}${a.slots>1?' ('+a.slots+' slots)':''}">${ini}${slots}</div>`;
-        }).join('');
+        const dots = attendees.map(a => avatarChip(a.name, { size: 30, slots: a.slots })).join('');
         return `<div style="display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:0.5px solid #f3f4f6">
-          <span style="font-size:12px;font-weight:600;color:#374151;min-width:80px;flex-shrink:0">${date}</span>
+          <span style="font-size:12px;font-weight:600;color:#374151;min-width:96px;flex-shrink:0">${fmtDate(date)}</span>
           <div style="display:flex;flex-wrap:wrap;gap:4px;flex:1">${dots}</div>
           <span style="font-size:12px;color:#9ca3af;white-space:nowrap;flex-shrink:0">${total} slot${total!==1?'s':''}</span>
         </div>`;
@@ -598,7 +668,7 @@
     function renderPlayers(players) {
       const attSel = document.getElementById('attPlayer');
       const paySel = document.getElementById('payPlayer');
-      const opts = players.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+      const opts = players.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');
       if (attSel) attSel.innerHTML = '<option value="" disabled selected>Select player</option>' + opts;
       if (paySel) paySel.innerHTML = '<option value="" disabled selected>Select player</option>' + opts;
     }
@@ -635,18 +705,9 @@
       const pageDates = EXP_PAGE.allData.slice(pageStart, pageStart + EXP_PAGE.pageSize);
       const byDate    = new Map(pageDates.map(d => [d, allByDate.get(d)]));
 
+      /* only the latest EXPENSE_LIMIT rows are fetched, so label the total honestly */
       const grandTotal = rows.reduce((s,r)=>s+Number(r.amount),0);
-      if (strip) strip.textContent = `Total $${grandTotal.toFixed(2)}`;
-
-      const avColors = ['#E6F1FB:#185FA5','#EAF3DE:#3B6D11','#FCEBEB:#A32D2D','#f3f4f6:#6b7280','#FAEEDA:#633806'];
-      /* stable player→colour map across whole render */
-      const playerColorMap = new Map();
-      let colorCursor = 0;
-      for (const attendees of attByDate.values()) {
-        for (const a of attendees) {
-          if (!playerColorMap.has(a.name)) playerColorMap.set(a.name, colorCursor++ % avColors.length);
-        }
-      }
+      if (strip) strip.textContent = `${money(grandTotal)} across last ${rows.length}`;
 
       body.innerHTML = [...byDate.entries()].map(([date, items]) => {
         const dayTotal   = items.reduce((s,r)=>s+Number(r.amount),0);
@@ -654,23 +715,18 @@
         const totalSlots = attendees.reduce((s,a)=>s+a.slots,0);
         const perHead    = totalSlots > 0 ? (dayTotal/totalSlots).toFixed(2) : null;
 
+        /* per-item amounts only add information when there's more than one item that day */
         const itemLines = items.map(r => `
           <div style="display:flex;justify-content:space-between;align-items:center;padding:3px 0">
-            <span style="font-size:13px;color:#374151;flex:1">${r.description ?? 'Expense'}</span>
-            <span style="font-size:13px;font-weight:600;color:#dc2626;margin-left:12px">$${Number(r.amount).toFixed(2)}</span>
+            <span style="font-size:13px;color:#374151;flex:1">${esc(r.description ?? 'Expense')}</span>
+            ${items.length > 1 ? `<span style="font-size:13px;font-weight:600;color:#dc2626;margin-left:12px">${money(r.amount)}</span>` : ''}
           </div>`).join('');
 
-        let __prIdx3 = (window.__playerRegistry ? Object.keys(window.__playerRegistry).length : 0);
-        const playerDots = attendees.map(a => {
-          const ci = playerColorMap.has(a.name) ? playerColorMap.get(a.name) : 0;
-          const [bg,fg] = avColors[ci].split(':');
-          const ini = a.name.trim().split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2);
-          const dk = __prIdx3++; window.__playerRegistry = window.__playerRegistry || {}; window.__playerRegistry[dk] = a.name;
-          return `<div style="width:28px;height:28px;border-radius:50%;background:${bg};color:${fg};display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:600;cursor:pointer" title="${a.name}" onclick="event.stopPropagation();openPlayerDrawer(${dk})">${ini}</div>`;
-        }).join('');
+        /* guests (+2 etc.) get a small slot badge so dots add up to the slot count */
+        const playerDots = attendees.map(a => avatarChip(a.name, { size: 28, slots: a.slots })).join('');
 
         const perHeadBadge = perHead
-          ? `<span style="font-size:11px;padding:2px 8px;border-radius:20px;background:#E6F1FB;color:#185FA5;font-weight:500">$${perHead}/head</span>`
+          ? `<span style="font-size:11px;padding:2px 8px;border-radius:20px;background:#E6F1FB;color:#185FA5;font-weight:500">$${perHead}/slot</span>`
           : '';
 
         return `<div style="display:flex;gap:14px;padding:12px 0;border-bottom:0.5px solid #f3f4f6">
@@ -683,10 +739,10 @@
           <div style="flex:1;min-width:0;padding-bottom:4px">
             <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:4px">
               <div>
-                <span style="font-size:13px;font-weight:600;color:#111">${date}</span>
+                <span style="font-size:13px;font-weight:600;color:#111">${fmtDate(date)}</span>
                 ${perHeadBadge ? '<span style="margin-left:8px">' + perHeadBadge + '</span>' : ''}
               </div>
-              <span style="font-size:15px;font-weight:700;color:#dc2626;white-space:nowrap">$${dayTotal.toFixed(2)}</span>
+              <span style="font-size:15px;font-weight:700;color:#dc2626;white-space:nowrap">${money(dayTotal)}</span>
             </div>
             <div style="margin-bottom:6px">${itemLines}</div>
             ${attendees.length ? `<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:6px">${playerDots}</div>
@@ -697,7 +753,7 @@
     }
 
     /* ===== Balance card state ===== */
-    const BAL = { data: [], filter: 'owes', sort: 'debt' };
+    const BAL = { data: [], filter: 'owes', sort: 'debt', query: '' };
 
     function balStatus(bal) {
       if (bal > 0)  return 'owes';
@@ -737,12 +793,16 @@
         <span class="text-xs px-3 py-1 rounded-full bg-gray-100 text-gray-600">${counts.settled} settled</span>`;
 
       let visible = BAL.filter === 'all' ? [...BAL.data] : BAL.data.filter(r=>balStatus(r._bal)===BAL.filter);
+      const q = BAL.query.trim().toLowerCase();
+      if (q) visible = visible.filter(r => String(r.name).toLowerCase().includes(q));
       if (BAL.sort==='debt')        visible.sort((a,b)=>b._bal-a._bal);
       else if (BAL.sort==='credit') visible.sort((a,b)=>a._bal-b._bal);
       else                          visible.sort((a,b)=>a.name.localeCompare(b.name));
 
       if (!visible.length) {
-        list.innerHTML = `<p class="text-sm text-gray-400 py-4">No players in this category.</p>`;
+        list.innerHTML = q
+          ? `<p class="text-sm text-gray-400 py-4">No players match “${esc(BAL.query.trim())}”${BAL.filter !== 'all' ? ' in this category' : ''}.</p>`
+          : `<p class="text-sm text-gray-400 py-4">No players in this category.</p>`;
         return;
       }
 
@@ -753,8 +813,6 @@
         if (n) sessMap.set(n, (sessMap.get(n)||0)+1);
       }
 
-      window.__playerRegistry = {};
-      let __prIdx = 0;
       list.innerHTML = visible.map(r => {
         const bal    = r._bal;
         const status = balStatus(bal);
@@ -765,27 +823,27 @@
 
         const avCls  = status==='owes' ? 'av-red' : status==='credit' ? 'av-grn' : 'av-blu';
         const tagCls = status==='owes' ? 'bg-red-50 text-red-700' : status==='credit' ? 'bg-emerald-50 text-emerald-700' : 'bg-blue-50 text-blue-600';
-        const tagTxt = status==='owes' ? `owes $${bal.toFixed(2)}` : status==='credit' ? `+$${Math.abs(bal).toFixed(2)}` : 'settled';
+        /* the tag says the status; the amount column says how much (no more duplicated figure) */
+        const tagTxt = status==='owes' ? `${pct}% paid` : status==='credit' ? 'in credit' : 'settled';
         const amtCls = status==='owes' ? 'text-red-600' : status==='credit' ? 'text-emerald-700' : 'text-blue-600';
-        const amtTxt = status==='owes' ? `-$${bal.toFixed(2)}` : status==='credit' ? `+$${Math.abs(bal).toFixed(2)}` : '$0.00';
+        const amtTxt = status==='owes' ? `−${money(bal)}` : status==='credit' ? `+${money(Math.abs(bal))}` : '$0.00';
         const barCol = status==='owes' ? '#ef4444' : status==='credit' ? '#22c55e' : '#3b82f6';
-        const dimCls = '';
+        const srTxt  = status==='owes' ? `owes ${money(bal)}` : status==='credit' ? `${money(Math.abs(bal))} in credit` : 'settled';
 
-        const __pk = __prIdx++; window.__playerRegistry[__pk] = r.name;
-        return `<div class="player-row ${dimCls}" onclick="openPlayerDrawer(${__pk})">
-          <div class="av ${avCls}">${initials(r.name)}</div>
+        return `<div class="player-row" data-player="${esc(r.name)}" role="button" tabindex="0" aria-label="${esc(r.name)}, ${srTxt}. Open breakdown">
+          <div class="av ${avCls}" aria-hidden="true">${esc(initials(r.name))}</div>
           <div style="flex:1;min-width:0">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
-              <span style="font-size:14px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${r.name}</span>
+              <span style="font-size:14px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.name)}</span>
               <span style="font-size:11px;padding:2px 8px;border-radius:20px;font-weight:500;white-space:nowrap" class="${tagCls}">${tagTxt}</span>
             </div>
-            <div style="display:flex;align-items:center;gap:8px;margin-top:2px">
-              <div class="pr-bar-bg" style="flex:1"><div class="pr-bar-fill" style="width:${pct}%;background:${barCol}"></div></div>
-              <span style="font-size:11px;color:#9ca3af;white-space:nowrap">$${paid.toFixed(2)} of $${owed.toFixed(2)} · ${sess} session${sess!==1?'s':''}</span>
+            <div style="display:flex;align-items:center;gap:8px;margin-top:2px;flex-wrap:wrap">
+              <div class="pr-bar-bg" style="flex:1;min-width:80px"><div class="pr-bar-fill" style="width:${pct}%;background:${barCol}"></div></div>
+              <span style="font-size:11px;color:#9ca3af;white-space:nowrap">${money(paid)} of ${money(owed)} · ${sess} session${sess!==1?'s':''}</span>
             </div>
           </div>
-          <span style="font-size:15px;font-weight:500;min-width:64px;text-align:right" class="${amtCls}">${amtTxt}</span>
-          <span style="color:#d1d5db;font-size:16px">›</span>
+          <span style="font-size:15px;font-weight:600;min-width:64px;text-align:right" class="${amtCls}">${amtTxt}</span>
+          <span style="color:#d1d5db;font-size:16px" aria-hidden="true">›</span>
         </div>`;
       }).join('');
     }
@@ -815,11 +873,17 @@
         BAL.sort = e.target.value;
         applyBalanceView();
       });
+
+      document.getElementById('balSearch').addEventListener('input', e => {
+        BAL.query = e.target.value;
+        applyBalanceView();
+      });
     }
 
     /* ===== Initial load ===== */
     async function refreshAll() {
       updateAuthStatus();
+      LOAD_FAILED = false;
       const [players, attendance, payments, balances, expenses, splits] = await Promise.all([
         fetchPlayers(),
         fetchAttendance(),
@@ -848,54 +912,87 @@
       const limitSel = document.getElementById('attLeaderLimit');
       const limit = limitSel ? Number(limitSel.value) : 10;
       renderAttendanceLeaderboard(attendance, limit);
+
+      document.getElementById('loadError').classList.toggle('hidden', !LOAD_FAILED);
     }
 
-    // Forms (Admin)
-    document.getElementById('playerForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const form = new FormData(e.target);
-      const payload = { name: form.get('name'), email: form.get('email') || null, is_active: true };
-      const { error } = await supabase.from('players').insert(payload);
-      if (error) alert(error.message);
-      e.target.reset();
-      refreshAll();
+    document.getElementById('retryLoad').addEventListener('click', refreshAll);
+
+    /* ===== Admin forms =====
+       - date fields default to today
+       - the button is disabled while saving, so a double-tap can't insert twice
+       - on error the form keeps what was typed (it used to be wiped)
+       - `keepDate` leaves the date in place so several players can be logged for one session */
+    const todayISO = () => {
+      const d = new Date();
+      return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    };
+    function setDefaultDates() {
+      document.querySelectorAll('#adminPanel input[type="date"]').forEach(i => { if (!i.value) i.value = todayISO(); });
+    }
+    setDefaultDates();
+
+    function wireAdminForm(id, { save, success, keepDate = false }) {
+      const formEl = document.getElementById(id);
+      formEl.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const btn = formEl.querySelector('button');
+        const label = btn.textContent;
+        btn.disabled = true;
+        btn.classList.add('opacity-60');
+        btn.textContent = 'Saving…';
+        try {
+          const { error } = await save(new FormData(formEl));
+          if (error) { toast(error.message, 'error'); return; }
+          const date = formEl.elements.date?.value;
+          formEl.reset();
+          if (keepDate && date) formEl.elements.date.value = date;
+          setDefaultDates();
+          toast(success);
+          refreshAll();
+        } finally {
+          btn.disabled = false;
+          btn.classList.remove('opacity-60');
+          btn.textContent = label;
+        }
+      });
+    }
+
+    wireAdminForm('playerForm', {
+      success: 'Player added',
+      save: (f) => supabase.from('players').insert({ name: f.get('name'), email: f.get('email') || null, is_active: true }),
+    });
+    wireAdminForm('expenseForm', {
+      success: 'Expense added',
+      save: (f) => supabase.from('expenses').insert({ date: f.get('date'), amount: Number(f.get('amount')), description: f.get('description') || null }),
+    });
+    wireAdminForm('attendanceForm', {
+      success: 'Attendance saved', keepDate: true,
+      save: (f) => supabase.from('attendance').upsert({ date: f.get('date'), player_id: f.get('player_id'), slots: Number(f.get('slots')) }, { onConflict: 'date,player_id' }),
+    });
+    wireAdminForm('paymentForm', {
+      success: 'Payment added', keepDate: true,
+      save: (f) => supabase.from('payments').insert({ date: f.get('date'), player_id: f.get('player_id'), amount: Number(f.get('amount')), note: f.get('note') || null }),
     });
 
-    document.getElementById('expenseForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const form = new FormData(e.target);
-      const payload = { date: form.get('date'), amount: Number(form.get('amount')), description: form.get('description') || null };
-      const { error } = await supabase.from('expenses').insert(payload);
-      if (error) alert(error.message);
-      e.target.reset();
-      refreshAll();
+    /* ===== Player drawer: one delegated handler for every [data-player] element ===== */
+    document.addEventListener('click', (e) => {
+      const el = e.target.closest('[data-player]');
+      if (el) openPlayerDrawer(el.dataset.player, el);
     });
-
-    document.getElementById('attendanceForm').addEventListener('submit', async (e) => {
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      const el = e.target.closest?.('[data-player]');
+      if (!el || el !== e.target) return;
       e.preventDefault();
-      const form = new FormData(e.target);
-      const payload = { date: form.get('date'), player_id: form.get('player_id'), slots: Number(form.get('slots')) };
-      const { error } = await supabase.from('attendance').upsert(payload, { onConflict: 'date,player_id' });
-      if (error) alert(error.message);
-      e.target.reset();
-      refreshAll();
-    });
-
-    document.getElementById('paymentForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const form = new FormData(e.target);
-      const payload = { date: form.get('date'), player_id: form.get('player_id'), amount: Number(form.get('amount')), note: form.get('note') || null };
-      const { error } = await supabase.from('payments').insert(payload);
-      if (error) alert(error.message);
-      e.target.reset();
-      refreshAll();
+      openPlayerDrawer(el.dataset.player, el);
     });
 
     /* ===== Player drawer ===== */
-    function openPlayerDrawer(keyOrName) {
-      const name = (typeof keyOrName === 'number' || (typeof keyOrName === 'string' && !isNaN(keyOrName)))
-        ? (window.__playerRegistry && window.__playerRegistry[keyOrName]) || String(keyOrName)
-        : keyOrName;
+    let drawerReturnFocus = null;
+    function openPlayerDrawer(name, triggerEl) {
+      name = String(name ?? '');
+      drawerReturnFocus = triggerEl || document.activeElement;
       const allPay = window.__lastPaymentRows || [];
       const allAtt = window.__lastAttendanceRows || [];
       const allSpl = window.__lastSplitRows    || [];
@@ -911,7 +1008,7 @@
       const totalSlots = playerAtt.reduce((s,r) => s + Number(r.slots), 0);
 
       /* header — use balance_view as the single source of truth for all money figures */
-      const ini = name.trim().split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2);
+      const ini = initials(name);
       const balRow = (window.__lastBalanceRows || []).find(r => r.name === name);
       const balRaw     = balRow ? Number(balRow.balance)    : null;
       const bal        = balRaw !== null ? Math.round(balRaw * 100) / 100 : null;
@@ -928,7 +1025,8 @@
         : bal < 0  ? `$${Math.abs(bal).toFixed(2)} in credit`
         : 'All settled up';
       document.getElementById('drawerMeta').textContent =
-        `${balStatement} · ${totalSlots} session${totalSlots!==1?'s':''} attended`;
+        `${balStatement} · ${playerAtt.length} session${playerAtt.length!==1?'s':''} attended`
+        + (totalSlots !== playerAtt.length ? ` (${totalSlots} slots)` : '');
 
       /* balance breakdown pill — shows the full maths clearly */
       /* gap calculations needed here too for the pill footer warning */
@@ -1010,9 +1108,9 @@
               <div class="tl-dot" style="background:${dotCol}"></div>
               <div style="flex:1;min-width:0">
                 <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-                  <span style="font-size:13px;font-weight:500">${label}</span>${typeTag}
+                  <span style="font-size:13px;font-weight:500">${esc(label)}</span>${typeTag}
                 </div>
-                <div style="font-size:11px;color:#9ca3af;margin-top:1px">${t.date}</div>
+                <div style="font-size:11px;color:#9ca3af;margin-top:1px">${fmtDate(t.date)}</div>
               </div>
               <span style="font-size:14px;font-weight:600;color:${amtCol};white-space:nowrap">${sign}$${t.amount.toFixed(2)}</span>
             </div>`;
@@ -1029,8 +1127,8 @@
             <div class="tl-row">
               <div class="tl-dot" style="background:#22c55e"></div>
               <div style="flex:1">
-                <div style="font-size:13px;font-weight:500">${r.note || 'Payment'}</div>
-                <div style="font-size:11px;color:#9ca3af">${r.date}</div>
+                <div style="font-size:13px;font-weight:500">${esc(r.note || 'Payment')}</div>
+                <div style="font-size:11px;color:#9ca3af">${fmtDate(r.date)}</div>
               </div>
               <span style="font-size:14px;font-weight:600;color:#15803d">+$${Number(r.amount).toFixed(2)}</span>
             </div>`).join('') +
@@ -1044,7 +1142,7 @@
       const attDates = new Set(playerAtt.map(r=>r.date));
       const allDates = [...new Set((window.__lastAttendanceRows||[]).map(r=>r.date))].sort((a,b)=>b.localeCompare(a)).slice(0,24);
       const dotGrid  = allDates.map(d =>
-        `<div style="width:14px;height:14px;border-radius:3px;background:${attDates.has(d)?'#3b82f6':'#e5e7eb'}" title="${d}"></div>`
+        `<div style="width:14px;height:14px;border-radius:3px;background:${attDates.has(d)?'#3b82f6':'#e5e7eb'}" title="${fmtDate(d)}"></div>`
       ).join('');
 
       document.getElementById('drawerAttBody').innerHTML =
@@ -1058,7 +1156,7 @@
           ? playerAtt.map(r=>`
               <div class="tl-row">
                 <div class="tl-dot" style="background:#3b82f6"></div>
-                <div style="flex:1"><div style="font-size:13px;font-weight:500">${r.date}</div></div>
+                <div style="flex:1"><div style="font-size:13px;font-weight:500">${fmtDate(r.date)}</div></div>
                 <span style="font-size:13px;font-weight:600;color:#1d4ed8">${r.slots} slot${Number(r.slots)!==1?'s':''}</span>
               </div>`).join('') +
             `<div style="display:flex;justify-content:space-between;padding-top:10px;border-top:0.5px solid #e5e7eb;font-size:13px;font-weight:600">
@@ -1083,12 +1181,12 @@
           const dayTotal = items.reduce((s,r)=>s+Number(r.split_amount),0);
           const lines = items.map(r=>`
             <div style="display:flex;justify-content:space-between;padding:3px 0 3px 10px;font-size:12px;color:#6b7280">
-              <span>${r.description || 'Session'} · ${r.slots} slot${Number(r.slots)!==1?'s':''}</span>
+              <span>${esc(r.description || 'Session')} · ${r.slots} slot${Number(r.slots)!==1?'s':''}</span>
               <span style="color:#dc2626;font-weight:500">$${Number(r.split_amount).toFixed(2)}</span>
             </div>`).join('');
           return `<div style="padding:8px 0;border-bottom:0.5px solid #f3f4f6">
             <div style="display:flex;justify-content:space-between;margin-bottom:2px">
-              <span style="font-size:13px;font-weight:600;color:#374151">${date}</span>
+              <span style="font-size:13px;font-weight:600;color:#374151">${fmtDate(date)}</span>
               <span style="font-size:13px;font-weight:600;color:#dc2626">$${dayTotal.toFixed(2)}</span>
             </div>
             ${lines}
@@ -1115,17 +1213,25 @@
       switchDrawerTab(document.querySelector('[data-dtab="overview"]'));
       document.getElementById('playerDrawer').classList.add('open');
       document.body.style.overflow = 'hidden';
+      document.getElementById('drawerClose').focus();
     }
 
     function closePlayerDrawer() {
-      document.getElementById('playerDrawer').classList.remove('open');
+      const drawer = document.getElementById('playerDrawer');
+      if (!drawer.classList.contains('open')) return;
+      drawer.classList.remove('open');
       document.body.style.overflow = '';
+      /* hand focus back to whatever opened the drawer (if it's still on the page) */
+      if (drawerReturnFocus && document.contains(drawerReturnFocus)) drawerReturnFocus.focus();
+      drawerReturnFocus = null;
     }
 
     function switchDrawerTab(btn) {
       document.querySelectorAll('.dtab-btn').forEach(b => {
         const active = b === btn;
         b.classList.toggle('dtab-active', active);
+        b.setAttribute('role', 'tab');
+        b.setAttribute('aria-selected', String(active));
         const pane = document.getElementById('dtab-' + b.dataset.dtab);
         if (pane) pane.style.display = active ? 'block' : 'none';
       });
@@ -1145,7 +1251,8 @@
     refreshAll();
   </script>
   <!-- Player drawer -->
-  <div id="playerDrawer" role="dialog" aria-modal="true">
+  <div id="toast" role="status" aria-live="polite" class="px-4 py-2 rounded-full text-sm font-medium shadow-lg bg-gray-900 text-white"></div>
+  <div id="playerDrawer" role="dialog" aria-modal="true" aria-labelledby="drawerName">
     <div id="drawerBackdrop" onclick="closePlayerDrawer()"></div>
     <div id="drawerPanel">
       <!-- header -->
@@ -1155,12 +1262,12 @@
           <div id="drawerName" class="text-base font-semibold leading-tight"></div>
           <div id="drawerMeta" class="text-xs text-gray-400 mt-0.5"></div>
         </div>
-        <button onclick="closePlayerDrawer()" class="text-gray-400 hover:text-gray-700 text-2xl leading-none ml-2">&times;</button>
+        <button id="drawerClose" onclick="closePlayerDrawer()" aria-label="Close" class="text-gray-400 hover:text-gray-700 text-2xl leading-none ml-2">&times;</button>
       </div>
       <!-- summary pills -->
       <div id="drawerPills" class="flex flex-wrap gap-2 px-5 py-3 border-b border-gray-100" style="flex-shrink:0"></div>
       <!-- tabs -->
-      <div class="flex border-b border-gray-100 px-5" style="overflow-x:auto;flex-shrink:0">
+      <div role="tablist" class="flex border-b border-gray-100 px-5" style="overflow-x:auto;flex-shrink:0">
         <button data-dtab="overview"    onclick="switchDrawerTab(this)" class="dtab-btn dtab-active">Overview</button>
         <button data-dtab="payments"    onclick="switchDrawerTab(this)" class="dtab-btn">Payments</button>
         <button data-dtab="attendance"  onclick="switchDrawerTab(this)" class="dtab-btn">Attendance</button>
