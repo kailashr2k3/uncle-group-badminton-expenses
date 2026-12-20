@@ -2,44 +2,104 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="color-scheme" content="light dark" />
   <title>Sports Expenses</title>
   <!-- Tailwind via CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
+    /* ===== Colour tokens =====
+       Light values are the page's original colours. Dark mode follows the phone/computer setting
+       and borrows the Year Wrap palette (deep purple + lime). */
+    :root {
+      color-scheme: light dark;
+      --page:#f9fafb; --surface:#fff; --soft:#f9fafb;
+      --ink:#111; --ink-2:#374151; --muted:#6b7280; --muted-2:#9ca3af;
+      --line:#e5e7eb; --line-soft:#f3f4f6; --line-strong:#d1d5db;
+      --neg:#dc2626; --pos:#15803d;
+      --accent:#3b82f6; --accent-ink:#1d4ed8; --accent-soft:#EFF6FF;
+      --pill:#1e40af; --pill-ink:#fff; --focus:#2563eb;
+      --badge:#374151; --badge-ink:#fff;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --page:#120c1c; --surface:#1f1330; --soft:#2a1b3f;
+        --ink:#f7f2fc; --ink-2:#e6dcf0; --muted:#bcabd0; --muted-2:#9a87b0;
+        --line:#3b2a54; --line-soft:#2c1d42; --line-strong:#4b3768;
+        --neg:#ff8f80; --pos:#b5ef5a;
+        --accent:#d6fb3f; --accent-ink:#d6fb3f; --accent-soft:#2f3a12;
+        --pill:#d6fb3f; --pill-ink:#1b0d28; --focus:#d6fb3f;
+        --badge:#d6fb3f; --badge-ink:#1b0d28;
+      }
+      /* Tailwind utility classes used on this page, remapped (Tailwind's CDN styles load after ours, hence !important) */
+      body.bg-gray-50 { background:var(--page) !important; color:var(--ink) !important; }
+      .bg-white { background-color:var(--surface) !important; }
+      .bg-gray-100, .bg-gray-200 { background-color:var(--line-soft) !important; }
+      .hover\:bg-gray-50:hover, .hover\:bg-gray-100:hover, .hover\:bg-gray-200:hover { background-color:var(--soft) !important; }
+      .text-gray-900, .text-gray-800, .text-gray-700 { color:var(--ink) !important; }
+      .text-gray-600, .text-gray-500 { color:var(--muted) !important; }
+      .text-gray-400 { color:var(--muted-2) !important; }
+      .hover\:text-gray-700:hover { color:var(--ink) !important; }
+      html * { border-color:var(--line); }
+      .border-gray-100, .border-gray-200 { border-color:var(--line) !important; }
+      .shadow { box-shadow:0 1px 3px rgba(0,0,0,.5), 0 1px 2px rgba(0,0,0,.4) !important; }
+      select, input { background-color:var(--surface); color:var(--ink); }
+      /* brand accents: blue → lime */
+      .bg-blue-600 { background-color:var(--pill) !important; color:var(--pill-ink) !important; }
+      .bg-blue-500 { background-color:var(--accent) !important; }
+      .bg-blue-50 { background-color:var(--accent-soft) !important; }
+      .text-blue-600, .text-blue-700 { color:var(--accent-ink) !important; }
+      /* status tints */
+      .bg-red-50 { background-color:#3d1724 !important; }
+      .text-red-600, .text-red-700, .text-red-800 { color:var(--neg) !important; }
+      .border-red-200 { border-color:#6b2a3a !important; }
+      .bg-emerald-50 { background-color:#1a3320 !important; }
+      .text-emerald-700 { color:var(--pos) !important; }
+      .bg-violet-100 { background-color:#3a2852 !important; }
+      .text-violet-800 { color:var(--accent) !important; }
+      .hover\:bg-violet-200:hover { background-color:#4b3768 !important; }
+      .bg-violet-950 { box-shadow:inset 0 0 0 1px #ffffff22 !important; }
+      #toast.bg-gray-900 { background:var(--pill) !important; color:var(--pill-ink) !important; }
+      /* summary cards: lift each card's ink colour so it reads on purple */
+      .kpi-value { color:color-mix(in srgb, var(--kpi) 55%, #fff) !important; }
+      .kpi::after { opacity:.14; }
+      /* drawer + overlays */
+      #drawerBackdrop { background:rgba(0,0,0,.6); }
+      .skel { background:linear-gradient(90deg,var(--line-soft) 25%,var(--line) 37%,var(--line-soft) 63%); background-size:400% 100%; }
+    }
     /* balance tabs */
     /* !important: otherwise Tailwind's hover:bg-gray-50 wins while hovering and the active pill turns white-on-white */
-    .bal-tab-active, .sess-tab-active { background:#1e40af !important; color:#fff !important; border-color:#1e40af !important; }
+    .bal-tab-active, .sess-tab-active { background:var(--pill) !important; color:var(--pill-ink) !important; border-color:var(--pill) !important; }
     /* player row card */
-    .player-row { display:flex; align-items:center; gap:12px; padding:10px 12px; background:#fff; border:0.5px solid #e5e7eb; border-radius:12px; cursor:pointer; transition:box-shadow .15s, border-color .15s; }
-    .player-row:hover { box-shadow:0 2px 8px rgba(0,0,0,.07); border-color:#d1d5db; }
+    .player-row { display:flex; align-items:center; gap:12px; padding:10px 12px; background:var(--surface); border:0.5px solid var(--line); border-radius:12px; cursor:pointer; transition:box-shadow .15s, border-color .15s; }
+    .player-row:hover { box-shadow:0 2px 8px rgba(0,0,0,.07); border-color:var(--line-strong); }
     .player-row.dim { opacity:0.5; }
     .av { width:38px; height:38px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:600; flex-shrink:0; }
     .av-red  { background:#FCEBEB; color:#A32D2D; }
     .av-grn  { background:#EAF3DE; color:#3B6D11; }
-    .av-gry  { background:#f3f4f6; color:#6b7280; }
+    .av-gry  { background:var(--line-soft); color:var(--muted); }
     .av-teal { background:#E1F5EE; color:#0F6E56; }
     .av-blu  { background:#E6F1FB; color:#185FA5; }
-    .pr-bar-bg { height:3px; background:#e5e7eb; border-radius:2px; overflow:hidden; margin-top:4px; }
+    .pr-bar-bg { height:3px; background:var(--line); border-radius:2px; overflow:hidden; margin-top:4px; }
     .pr-bar-fill { height:3px; border-radius:2px; }
     /* expense session card */
-    .exp-card { background:#fff; border:0.5px solid #e5e7eb; border-radius:12px; padding:12px; }
+    .exp-card { background:var(--surface); border:0.5px solid var(--line); border-radius:12px; padding:12px; }
     .exp-dot-row { display:flex; flex-wrap:wrap; gap:5px; margin-top:8px; }
     .exp-dot { width:26px; height:26px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:9px; font-weight:600; }
     /* drawer */
     #playerDrawer { display:none; position:fixed; inset:0; z-index:50; }
     #playerDrawer.open { display:flex; }
     #drawerBackdrop { position:absolute; inset:0; background:rgba(0,0,0,.35); }
-    #drawerPanel { position:absolute; right:0; top:0; bottom:0; width:100%; max-width:440px; background:#fff; overflow:hidden; box-shadow:-4px 0 24px rgba(0,0,0,.1); display:flex; flex-direction:column; }
+    #drawerPanel { position:absolute; right:0; top:0; bottom:0; width:100%; max-width:440px; background:var(--surface); overflow:hidden; box-shadow:-4px 0 24px rgba(0,0,0,.1); display:flex; flex-direction:column; }
     .dtab-pane { flex:1; overflow-y:auto; padding:16px 20px; }
-    .dtab-btn { font-size:13px; padding:10px 14px 10px 0; border-bottom:2px solid transparent; color:#6b7280; cursor:pointer; white-space:nowrap; }
-    .dtab-btn.dtab-active { border-color:#1e40af; color:#1e40af; font-weight:500; }
+    .dtab-btn { font-size:13px; padding:10px 14px 10px 0; border-bottom:2px solid transparent; color:var(--muted); cursor:pointer; white-space:nowrap; }
+    .dtab-btn.dtab-active { border-color:var(--accent-ink); color:var(--accent-ink); font-weight:500; }
     /* split session collapsible */
     .split-session summary::-webkit-details-marker { display:none; }
     .split-session[open] .split-chevron { transform:rotate(0deg); }
     .split-session:not([open]) .split-chevron { transform:rotate(-90deg); }
     /* timeline in overview pane */
-    .tl-row { display:flex; align-items:flex-start; gap:10px; padding:7px 0; border-bottom:0.5px solid #f3f4f6; }
+    .tl-row { display:flex; align-items:flex-start; gap:10px; padding:7px 0; border-bottom:0.5px solid var(--line-soft); }
     .tl-row:last-child { border:none; }
     .tl-dot { width:8px; height:8px; border-radius:50%; margin-top:4px; flex-shrink:0; }
     @media(max-width:500px){ #drawerPanel{ max-width:100%; } }
@@ -47,29 +107,29 @@
     [data-player] { cursor:pointer; }
     .chip-av { position:relative; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:600; flex-shrink:0; transition:transform .12s; }
     .chip-av:hover { transform:translateY(-1px); }
-    .chip-badge { position:absolute; bottom:-2px; right:-2px; width:13px; height:13px; border-radius:50%; background:#374151; color:#fff; font-size:8px; display:flex; align-items:center; justify-content:center; font-weight:700; border:1.5px solid #fff; }
+    .chip-badge { position:absolute; bottom:-2px; right:-2px; width:13px; height:13px; border-radius:50%; background:var(--badge); color:var(--badge-ink); font-size:8px; display:flex; align-items:center; justify-content:center; font-weight:700; border:1.5px solid var(--surface); }
     /* keyboard focus */
-    .player-row:focus-visible, [data-player]:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible, a:focus-visible { outline:2px solid #2563eb; outline-offset:2px; }
+    .player-row:focus-visible, [data-player]:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible, a:focus-visible { outline:2px solid var(--focus); outline-offset:2px; }
     /* nav: scroll horizontally on small screens instead of wrapping */
     .nav-scroll { scrollbar-width:none; }
     .nav-scroll::-webkit-scrollbar { display:none; }
     /* loading skeleton */
-    .skel { background:linear-gradient(90deg,#f3f4f6 25%,#e5e7eb 37%,#f3f4f6 63%); background-size:400% 100%; animation:skel 1.4s ease infinite; border-radius:12px; }
+    .skel { background:linear-gradient(90deg,var(--line-soft) 25%,var(--line) 37%,var(--line-soft) 63%); background-size:400% 100%; animation:skel 1.4s ease infinite; border-radius:12px; }
     @keyframes skel { 0%{background-position:100% 50%} 100%{background-position:0 50%} }
     /* summary (KPI) cards */
-    .kpi { position:relative; overflow:hidden; background:#fff; border-radius:16px; padding:14px 16px; box-shadow:0 1px 3px rgba(0,0,0,.08); text-align:left; transition:transform .15s, box-shadow .15s; }
+    .kpi { position:relative; overflow:hidden; background:var(--surface); border-radius:16px; padding:14px 16px; box-shadow:0 1px 3px rgba(0,0,0,.08); text-align:left; transition:transform .15s, box-shadow .15s; }
     .kpi::before { content:""; position:absolute; inset:0 auto 0 0; width:4px; background:var(--kpi); }
     .kpi::after { content:""; position:absolute; right:-28px; top:-28px; width:90px; height:90px; border-radius:50%; background:var(--kpi); opacity:.08; }
     button.kpi:hover { transform:translateY(-2px); box-shadow:0 6px 16px rgba(0,0,0,.1); }
-    .kpi-label { font-size:12px; color:#6b7280; font-weight:500; display:flex; align-items:center; gap:6px; }
+    .kpi-label { font-size:12px; color:var(--muted); font-weight:500; display:flex; align-items:center; gap:6px; }
     .kpi-value { font-size:26px; font-weight:800; letter-spacing:-.02em; color:var(--kpi-ink); font-variant-numeric:tabular-nums; line-height:1.15; margin-top:4px; }
-    .kpi-sub { font-size:11px; color:#9ca3af; margin-top:2px; }
+    .kpi-sub { font-size:11px; color:var(--muted-2); margin-top:2px; }
     @media (max-width:400px) { .kpi-value { font-size:22px; } }
     /* attendance podium */
     .podium { display:flex; align-items:flex-end; justify-content:center; gap:10px; padding:8px 0 4px; margin-bottom:8px; }
     .podium-col { flex:1; max-width:120px; display:flex; flex-direction:column; align-items:center; gap:4px; border-radius:12px; }
     .podium-name { font-size:13px; font-weight:600; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-    .podium-count { font-size:11px; color:#6b7280; font-variant-numeric:tabular-nums; }
+    .podium-count { font-size:11px; color:var(--muted); font-variant-numeric:tabular-nums; }
     .podium-block { width:100%; border-radius:10px 10px 4px 4px; display:flex; align-items:flex-start; justify-content:center; padding-top:6px; font-size:22px; font-weight:800; color:rgba(0,0,0,.35); transform-origin:bottom; animation:rise .6s cubic-bezier(.2,.8,.2,1) both; }
     .podium-col[data-rank="1"] .podium-block { height:92px; background:linear-gradient(180deg,#fde68a,#f59e0b); animation-delay:.25s; }
     .podium-col[data-rank="2"] .podium-block { height:68px; background:linear-gradient(180deg,#e5e7eb,#9ca3af); animation-delay:.1s; }
@@ -77,6 +137,30 @@
     .podium-crown { font-size:20px; line-height:1; height:20px; }
     @keyframes rise { from { transform:scaleY(0); opacity:0; } to { transform:scaleY(1); opacity:1; } }
     @media (prefers-reduced-motion: reduce) { .podium-block { animation:none; } .kpi { transition:none; } }
+    /* bottom tab bar — phones only */
+    #mobileTabs { display:none; }
+    @media (max-width:639px) {
+      #mobileTabs { display:flex; position:fixed; left:0; right:0; bottom:0; z-index:40; background:var(--surface); border-top:1px solid var(--line); box-shadow:0 -4px 16px rgba(0,0,0,.06); padding:4px 4px env(safe-area-inset-bottom); }
+      #mobileTabs button { flex:1; display:flex; flex-direction:column; align-items:center; gap:1px; padding:6px 0 7px; font-size:11px; font-weight:500; color:var(--muted); border-radius:10px; }
+      #mobileTabs button span { font-size:18px; line-height:1.2; filter:grayscale(1); opacity:.7; transition:filter .15s, opacity .15s; }
+      #mobileTabs button[aria-current="true"] { color:var(--accent-ink); }
+      #mobileTabs button[aria-current="true"] span { filter:none; opacity:1; }
+      body { padding-bottom:calc(64px + env(safe-area-inset-bottom)); }
+      body #toast { bottom:calc(80px + env(safe-area-inset-bottom)); }
+      .tab-target { scroll-margin-top:12px; }
+    }
+    /* swipe paging — on phones the Prev/Next buttons give way to swiping (still reachable by screen readers) */
+    .swipe-hint { display:none; font-size:11px; color:var(--muted-2); }
+    @media (max-width:639px) {
+      .swipe-hint { display:inline; }
+      .pager-btn { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+    }
+    .swipe-area { touch-action:pan-y; }
+    .slide-from-right { animation:slideFromRight .28s ease-out; }
+    .slide-from-left  { animation:slideFromLeft .28s ease-out; }
+    @keyframes slideFromRight { from { transform:translateX(36px); opacity:0; } to { transform:none; opacity:1; } }
+    @keyframes slideFromLeft  { from { transform:translateX(-36px); opacity:0; } to { transform:none; opacity:1; } }
+    @media (prefers-reduced-motion: reduce) { .slide-from-right, .slide-from-left { animation:none; } }
     /* toast */
     #toast { position:fixed; left:50%; bottom:24px; transform:translate(-50%,20px); opacity:0; pointer-events:none; transition:opacity .2s, transform .2s; z-index:60; }
     #toast.show { opacity:1; transform:translate(-50%,0); }
@@ -144,7 +228,7 @@
 
     <section class="grid md:grid-cols-2 gap-6">
       <!-- Balances -->
-      <div class="bg-white rounded-2xl shadow p-4 md:col-span-2">
+      <div id="secBalances" class="tab-target bg-white rounded-2xl shadow p-4 md:col-span-2">
         <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
           <h2 class="text-lg font-semibold">Balances</h2>
           <div class="flex flex-wrap items-center gap-2">
@@ -173,7 +257,7 @@
       </div>
 
       <!-- Sessions: split timeline + attendance grid side by side -->
-      <div class="bg-white rounded-2xl shadow p-4 md:col-span-2">
+      <div id="secSessions" class="tab-target bg-white rounded-2xl shadow p-4 md:col-span-2">
         <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
           <h2 class="text-lg font-semibold">Sessions</h2>
           <div class="flex flex-wrap items-center gap-2">
@@ -182,39 +266,41 @@
               <button data-tab="att"   class="sess-tab text-xs px-3 py-1 rounded-full border border-gray-200 text-gray-500 hover:bg-gray-50">Attendance</button>
             </div>
             <div class="flex items-center gap-2" id="sessPager">
-              <button id="sessPrev" class="text-xs px-2 py-1 border rounded-lg hover:bg-gray-50 disabled:opacity-40">← Prev</button>
+              <button id="sessPrev" class="pager-btn text-xs px-2 py-1 border rounded-lg hover:bg-gray-50 disabled:opacity-40">← Prev</button>
               <span id="sessPageInfo" class="text-xs text-gray-500 min-w-16 text-center">1 / 1</span>
-              <button id="sessNext" class="text-xs px-2 py-1 border rounded-lg hover:bg-gray-50 disabled:opacity-40">Next →</button>
+              <span class="swipe-hint" aria-hidden="true">swipe ‹ ›</span>
+              <button id="sessNext" class="pager-btn text-xs px-2 py-1 border rounded-lg hover:bg-gray-50 disabled:opacity-40">Next →</button>
             </div>
           </div>
         </div>
-        <div id="sessPane-split">
+        <div id="sessPane-split" class="swipe-area">
           <div id="splitTimelineBody"><p class="text-sm text-gray-400">Loading…</p></div>
         </div>
-        <div id="sessPane-att" class="hidden">
+        <div id="sessPane-att" class="swipe-area hidden">
           <div id="attGridBody"><p class="text-sm text-gray-400">Loading…</p></div>
         </div>
       </div>
 
       <!-- Expenses timeline + Attendance leaderboard side by side on desktop -->
-      <div class="bg-white rounded-2xl shadow p-4">
+      <div id="secExpenses" class="tab-target bg-white rounded-2xl shadow p-4">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
           <div class="flex items-baseline gap-2">
             <h2 class="text-lg font-semibold">Recent Expenses</h2>
             <div id="expTotalStrip" class="text-xs text-gray-400"></div>
           </div>
           <div class="flex items-center gap-2">
-            <button id="expPrev" class="text-xs px-2 py-1 border rounded-lg hover:bg-gray-50 disabled:opacity-40">← Prev</button>
+            <button id="expPrev" class="pager-btn text-xs px-2 py-1 border rounded-lg hover:bg-gray-50 disabled:opacity-40">← Prev</button>
             <span id="expPageInfo" class="text-xs text-gray-500 min-w-12 text-center">1 / 1</span>
-            <button id="expNext" class="text-xs px-2 py-1 border rounded-lg hover:bg-gray-50 disabled:opacity-40">Next →</button>
+            <span class="swipe-hint" aria-hidden="true">swipe ‹ ›</span>
+            <button id="expNext" class="pager-btn text-xs px-2 py-1 border rounded-lg hover:bg-gray-50 disabled:opacity-40">Next →</button>
           </div>
         </div>
         <p class="text-xs text-gray-400 mb-3">Tap a player dot to open their breakdown</p>
-        <div id="expensesBody"><p class="text-sm text-gray-400 py-2">No expenses yet.</p></div>
+        <div id="expensesBody" class="swipe-area"><p class="text-sm text-gray-400 py-2">No expenses yet.</p></div>
       </div>
 
       <!-- Attendance leaderboard -->
-      <div class="bg-white rounded-2xl shadow p-4">
+      <div id="secLeaders" class="tab-target bg-white rounded-2xl shadow p-4">
         <div class="flex items-center justify-between mb-3">
           <h2 class="text-lg font-semibold">Attendance Totals</h2>
           <select id="attLeaderLimit" aria-label="How many players to show" class="border rounded px-2 py-1 text-sm">
@@ -345,7 +431,7 @@
         ? 'aria-hidden="true"'
         : `data-player="${esc(name)}" role="button" tabindex="0" title="${esc(label)}" aria-label="${esc(label)}"`;
       return `<div class="chip-av" ${attrs}
-        style="width:${size}px;height:${size}px;background:${bg};color:${fg};font-size:${Math.round(size * 0.34)}px;${ring ? 'border:1.5px solid #fff;' : ''}">${esc(initials(name))}${badge}</div>`;
+        style="width:${size}px;height:${size}px;background:${bg};color:${fg};font-size:${Math.round(size * 0.34)}px;${ring ? 'border:1.5px solid var(--surface);' : ''}">${esc(initials(name))}${badge}</div>`;
     }
 
     let toastTimer;
@@ -651,34 +737,34 @@
         const avatarStack = uniquePlayers.slice(0, 5).map((pname, i) =>
           `<div style="margin-left:${i > 0 ? '-6px' : '0'}">${avatarChip(pname, { size: 22, ring: true, decorative: true })}</div>`
         ).join('');
-        const extraCount = uniquePlayers.length > 5 ? `<div style="width:22px;height:22px;border-radius:50%;background:#e5e7eb;color:#6b7280;display:flex;align-items:center;justify-content:center;font-size:8px;font-weight:700;margin-left:-6px;border:1.5px solid #fff;flex-shrink:0">+${uniquePlayers.length - 5}</div>` : '';
+        const extraCount = uniquePlayers.length > 5 ? `<div style="width:22px;height:22px;border-radius:50%;background:var(--line);color:var(--muted);display:flex;align-items:center;justify-content:center;font-size:8px;font-weight:700;margin-left:-6px;border:1.5px solid var(--surface);flex-shrink:0">+${uniquePlayers.length - 5}</div>` : '';
 
         /* per-player detail rows — whole row opens the player's drawer */
         const playerRows = items.map(r => `
           <div data-player="${esc(r.player_name)}" role="button" tabindex="0" class="hover:bg-gray-50 rounded-lg"
-               style="display:flex;align-items:center;gap:10px;padding:6px 4px;border-top:0.5px solid #f9fafb">
+               style="display:flex;align-items:center;gap:10px;padding:6px 4px;border-top:0.5px solid var(--soft)">
             ${avatarChip(r.player_name, { size: 28, decorative: true })}
-            <span style="flex:1;font-size:13px;color:#374151">${esc(r.player_name)}</span>
-            <span style="font-size:11px;color:#9ca3af;margin-right:8px">${r.slots} slot${Number(r.slots) !== 1 ? 's' : ''}</span>
-            <span style="font-size:13px;font-weight:600;color:#dc2626;min-width:56px;text-align:right">−${money(r.split_amount)}</span>
+            <span style="flex:1;font-size:13px;color:var(--ink-2)">${esc(r.player_name)}</span>
+            <span style="font-size:11px;color:var(--muted-2);margin-right:8px">${r.slots} slot${Number(r.slots) !== 1 ? 's' : ''}</span>
+            <span style="font-size:13px;font-weight:600;color:var(--neg);min-width:56px;text-align:right">−${money(r.split_amount)}</span>
           </div>`).join('');
 
-        return `<details class="split-session" style="border-bottom:0.5px solid #f3f4f6">
+        return `<details class="split-session" style="border-bottom:0.5px solid var(--line-soft)">
           <summary style="list-style:none;display:flex;align-items:center;gap:10px;padding:11px 0;cursor:pointer;user-select:none">
-            <div class="split-chevron" style="width:18px;height:18px;border-radius:50%;background:#f3f4f6;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:transform .2s">
-              <svg width="10" height="10" viewBox="0 0 10 10" fill="none"><path d="M2.5 3.5L5 6.5L7.5 3.5" stroke="#6b7280" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <div class="split-chevron" style="width:18px;height:18px;border-radius:50%;background:var(--line-soft);display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:transform .2s">
+              <svg width="10" height="10" viewBox="0 0 10 10" fill="none"><path d="M2.5 3.5L5 6.5L7.5 3.5" stroke="var(--muted)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </div>
             <div style="flex:1;min-width:0">
               <div style="display:flex;align-items:baseline;gap:6px;flex-wrap:wrap">
-                <span style="font-size:13px;font-weight:600;color:#111">${fmtDate(date)}</span>
-                <span style="font-size:12px;color:#374151">${desc}</span>
+                <span style="font-size:13px;font-weight:600;color:var(--ink)">${fmtDate(date)}</span>
+                <span style="font-size:12px;color:var(--ink-2)">${desc}</span>
               </div>
               <div style="display:flex;align-items:center;gap:6px;margin-top:3px">
                 <div style="display:flex;align-items:center">${avatarStack}${extraCount}</div>
-                <span style="font-size:11px;color:#9ca3af">${playerCount} player${playerCount !== 1 ? 's' : ''}</span>
+                <span style="font-size:11px;color:var(--muted-2)">${playerCount} player${playerCount !== 1 ? 's' : ''}</span>
               </div>
             </div>
-            <span style="font-size:14px;font-weight:700;color:#dc2626;white-space:nowrap">${money(dayTotal)}</span>
+            <span style="font-size:14px;font-weight:700;color:var(--neg);white-space:nowrap">${money(dayTotal)}</span>
           </summary>
           <div style="padding:4px 0 10px 28px">
             ${playerRows}
@@ -750,10 +836,10 @@
       body.innerHTML = [...byDate.entries()].map(([date, attendees]) => {
         const total = attendees.reduce((s,a)=>s+a.slots,0);
         const dots = attendees.map(a => avatarChip(a.name, { size: 30, slots: a.slots })).join('');
-        return `<div style="display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:0.5px solid #f3f4f6">
-          <span style="font-size:12px;font-weight:600;color:#374151;min-width:96px;flex-shrink:0">${fmtDate(date)}</span>
+        return `<div style="display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:0.5px solid var(--line-soft)">
+          <span style="font-size:12px;font-weight:600;color:var(--ink-2);min-width:96px;flex-shrink:0">${fmtDate(date)}</span>
           <div style="display:flex;flex-wrap:wrap;gap:4px;flex:1">${dots}</div>
-          <span style="font-size:12px;color:#9ca3af;white-space:nowrap;flex-shrink:0">${total} slot${total!==1?'s':''}</span>
+          <span style="font-size:12px;color:var(--muted-2);white-space:nowrap;flex-shrink:0">${total} slot${total!==1?'s':''}</span>
         </div>`;
       }).join('');
     }
@@ -864,8 +950,8 @@
         /* per-item amounts only add information when there's more than one item that day */
         const itemLines = items.map(r => `
           <div style="display:flex;justify-content:space-between;align-items:center;padding:3px 0">
-            <span style="font-size:13px;color:#374151;flex:1">${esc(r.description ?? 'Expense')}</span>
-            ${items.length > 1 ? `<span style="font-size:13px;font-weight:600;color:#dc2626;margin-left:12px">${money(r.amount)}</span>` : ''}
+            <span style="font-size:13px;color:var(--ink-2);flex:1">${esc(r.description ?? 'Expense')}</span>
+            ${items.length > 1 ? `<span style="font-size:13px;font-weight:600;color:var(--neg);margin-left:12px">${money(r.amount)}</span>` : ''}
           </div>`).join('');
 
         /* guests (+2 etc.) get a small slot badge so dots add up to the slot count */
@@ -875,24 +961,24 @@
           ? `<span style="font-size:11px;padding:2px 8px;border-radius:20px;background:#E6F1FB;color:#185FA5;font-weight:500">$${perHead}/slot</span>`
           : '';
 
-        return `<div style="display:flex;gap:14px;padding:12px 0;border-bottom:0.5px solid #f3f4f6">
+        return `<div style="display:flex;gap:14px;padding:12px 0;border-bottom:0.5px solid var(--line-soft)">
           <!-- timeline spine -->
           <div style="display:flex;flex-direction:column;align-items:center;padding-top:3px">
-            <div style="width:10px;height:10px;border-radius:50%;background:#dc2626;flex-shrink:0"></div>
-            <div style="width:2px;flex:1;background:#f3f4f6;margin-top:4px"></div>
+            <div style="width:10px;height:10px;border-radius:50%;background:var(--neg);flex-shrink:0"></div>
+            <div style="width:2px;flex:1;background:var(--line-soft);margin-top:4px"></div>
           </div>
           <!-- content -->
           <div style="flex:1;min-width:0;padding-bottom:4px">
             <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:4px">
               <div>
-                <span style="font-size:13px;font-weight:600;color:#111">${fmtDate(date)}</span>
+                <span style="font-size:13px;font-weight:600;color:var(--ink)">${fmtDate(date)}</span>
                 ${perHeadBadge ? '<span style="margin-left:8px">' + perHeadBadge + '</span>' : ''}
               </div>
-              <span style="font-size:15px;font-weight:700;color:#dc2626;white-space:nowrap">${money(dayTotal)}</span>
+              <span style="font-size:15px;font-weight:700;color:var(--neg);white-space:nowrap">${money(dayTotal)}</span>
             </div>
             <div style="margin-bottom:6px">${itemLines}</div>
             ${attendees.length ? `<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:6px">${playerDots}</div>
-            <div style="font-size:11px;color:#9ca3af;margin-top:4px">${totalSlots} slot${totalSlots!==1?'s':''} attended</div>` : ''}
+            <div style="font-size:11px;color:var(--muted-2);margin-top:4px">${totalSlots} slot${totalSlots!==1?'s':''} attended</div>` : ''}
           </div>
         </div>`;
       }).join('');
@@ -965,7 +1051,7 @@
         const tagTxt = status==='owes' ? `${pct}% paid` : status==='credit' ? 'in credit' : 'settled';
         const amtCls = status==='owes' ? 'text-red-600' : status==='credit' ? 'text-emerald-700' : 'text-blue-600';
         const amtTxt = status==='owes' ? `−${money(bal)}` : status==='credit' ? `+${money(Math.abs(bal))}` : '$0.00';
-        const barCol = status==='owes' ? '#ef4444' : status==='credit' ? '#22c55e' : '#3b82f6';
+        const barCol = status==='owes' ? '#ef4444' : status==='credit' ? '#22c55e' : 'var(--accent)';
         const srTxt  = status==='owes' ? `owes ${money(bal)}` : status==='credit' ? `${money(Math.abs(bal))} in credit` : 'settled';
 
         return `<div class="player-row" data-player="${esc(r.name)}" role="button" tabindex="0" aria-label="${esc(r.name)}, ${srTxt}. Open breakdown">
@@ -977,11 +1063,11 @@
             </div>
             <div style="display:flex;align-items:center;gap:8px;margin-top:2px;flex-wrap:wrap">
               <div class="pr-bar-bg" style="flex:1;min-width:80px"><div class="pr-bar-fill" style="width:${pct}%;background:${barCol}"></div></div>
-              <span style="font-size:11px;color:#9ca3af;white-space:nowrap">${money(paid)} of ${money(owed)} · ${sess} session${sess!==1?'s':''}</span>
+              <span style="font-size:11px;color:var(--muted-2);white-space:nowrap">${money(paid)} of ${money(owed)} · ${sess} session${sess!==1?'s':''}</span>
             </div>
           </div>
           <span style="font-size:15px;font-weight:600;min-width:64px;text-align:right" class="${amtCls}">${amtTxt}</span>
-          <span style="color:#d1d5db;font-size:16px" aria-hidden="true">›</span>
+          <span style="color:var(--line-strong);font-size:16px" aria-hidden="true">›</span>
         </div>`;
       }).join('');
     }
@@ -1176,26 +1262,26 @@
 
       const paidLbl  = totalPaidLedger !== null ? `$${totalPaidLedger.toFixed(2)}` : '—';
       const owedLbl  = totalOwedLedger !== null ? `$${totalOwedLedger.toFixed(2)}` : '—';
-      const balColBg = bal === null ? '#f3f4f6' : bal > 0 ? '#FCEBEB' : bal < 0 ? '#EAF3DE' : '#EFF6FF';
-      const balColFg = bal === null ? '#6b7280' : bal > 0 ? '#A32D2D' : bal < 0 ? '#3B6D11' : '#1d4ed8';
+      const balColBg = bal === null ? 'var(--line-soft)' : bal > 0 ? '#FCEBEB' : bal < 0 ? '#EAF3DE' : 'var(--accent-soft)';
+      const balColFg = bal === null ? 'var(--muted)' : bal > 0 ? '#A32D2D' : bal < 0 ? '#3B6D11' : 'var(--accent-ink)';
       const balSign  = bal !== null && bal < 0 ? '+' : bal !== null && bal > 0 ? '−' : '';
       const balAmt   = bal !== null ? `${balSign}$${Math.abs(bal).toFixed(2)}` : '—';
 
       document.getElementById('drawerPills').innerHTML = `
-        <div style="width:100%;background:#f9fafb;border-radius:10px;padding:10px 14px;font-size:13px">
+        <div style="width:100%;background:var(--soft);border-radius:10px;padding:10px 14px;font-size:13px">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
-            <span style="color:#6b7280;font-size:12px">How the balance is calculated</span>
+            <span style="color:var(--muted);font-size:12px">How the balance is calculated</span>
           </div>
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-            <span style="color:#6b7280;font-size:12px">Total charged</span>
-            <span style="font-weight:600;color:#374151">${owedLbl}</span>
-            <span style="color:#9ca3af">−</span>
-            <span style="color:#6b7280;font-size:12px">Total paid</span>
-            <span style="font-weight:600;color:#15803d">${paidLbl}</span>
-            <span style="color:#9ca3af">=</span>
+            <span style="color:var(--muted);font-size:12px">Total charged</span>
+            <span style="font-weight:600;color:var(--ink-2)">${owedLbl}</span>
+            <span style="color:var(--muted-2)">−</span>
+            <span style="color:var(--muted);font-size:12px">Total paid</span>
+            <span style="font-weight:600;color:var(--pos)">${paidLbl}</span>
+            <span style="color:var(--muted-2)">=</span>
             <span style="padding:3px 10px;border-radius:20px;background:${balColBg};color:${balColFg};font-weight:700;font-size:13px">${balAmt}</span>
           </div>
-          <div style="font-size:11px;color:#9ca3af;margin-top:6px">${totalSlots} slot${totalSlots!==1?'s':''} attended · ${playerPay.length} payment row${playerPay.length!==1?'s':''} visible in timeline${Math.abs(paidGap??0) > 2.00 ? ' · ⚠ ledger has more' : ''}</div>
+          <div style="font-size:11px;color:var(--muted-2);margin-top:6px">${totalSlots} slot${totalSlots!==1?'s':''} attended · ${playerPay.length} payment row${playerPay.length!==1?'s':''} visible in timeline${Math.abs(paidGap??0) > 2.00 ? ' · ⚠ ledger has more' : ''}</div>
         </div>`;
 
       /* ── OVERVIEW: interleaved timeline ── */
@@ -1214,30 +1300,30 @@
 
       /* running balance footer — uses ledger totals as anchor */
       const summaryFooter = totalPaidLedger !== null ? `
-        <div style="border-top:0.5px solid #e5e7eb;margin-top:8px;padding-top:10px;display:flex;flex-direction:column;gap:4px">
+        <div style="border-top:0.5px solid var(--line);margin-top:8px;padding-top:10px;display:flex;flex-direction:column;gap:4px">
           <div style="display:flex;justify-content:space-between;font-size:12px">
-            <span style="color:#6b7280">Total charged (ledger)</span>
-            <span style="font-weight:600;color:#dc2626">$${totalOwedLedger.toFixed(2)}</span>
+            <span style="color:var(--muted)">Total charged (ledger)</span>
+            <span style="font-weight:600;color:var(--neg)">$${totalOwedLedger.toFixed(2)}</span>
           </div>
           <div style="display:flex;justify-content:space-between;font-size:12px">
-            <span style="color:#6b7280">Total paid (ledger)</span>
-            <span style="font-weight:600;color:#15803d">$${totalPaidLedger.toFixed(2)}</span>
+            <span style="color:var(--muted)">Total paid (ledger)</span>
+            <span style="font-weight:600;color:var(--pos)">$${totalPaidLedger.toFixed(2)}</span>
           </div>
-          <div style="display:flex;justify-content:space-between;font-size:13px;font-weight:600;border-top:0.5px solid #f3f4f6;padding-top:6px;margin-top:2px">
-            <span style="color:#374151">Balance</span>
+          <div style="display:flex;justify-content:space-between;font-size:13px;font-weight:600;border-top:0.5px solid var(--line-soft);padding-top:6px;margin-top:2px">
+            <span style="color:var(--ink-2)">Balance</span>
             <span style="color:${balColFg}">${balAmt}</span>
           </div>
         </div>` : '';
 
       if (!timeline.length) {
         document.getElementById('drawerOverviewBody').innerHTML =
-          reconcileWarning + '<p style="font-size:13px;color:#9ca3af;padding:12px 0">No activity yet.</p>' + summaryFooter;
+          reconcileWarning + '<p style="font-size:13px;color:var(--muted-2);padding:12px 0">No activity yet.</p>' + summaryFooter;
       } else {
         document.getElementById('drawerOverviewBody').innerHTML =
           reconcileWarning + timeline.map(t => {
             const isPay  = t.type === 'payment';
             const dotCol = isPay ? '#22c55e' : '#ef4444';
-            const amtCol = isPay ? '#15803d' : '#dc2626';
+            const amtCol = isPay ? 'var(--pos)' : 'var(--neg)';
             const sign   = isPay ? '+' : '−';
             const label  = isPay ? (t.note || 'Payment') : (t.desc || 'Session split');
             const typeTag = isPay
@@ -1249,7 +1335,7 @@
                 <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
                   <span style="font-size:13px;font-weight:500">${esc(label)}</span>${typeTag}
                 </div>
-                <div style="font-size:11px;color:#9ca3af;margin-top:1px">${fmtDate(t.date)}</div>
+                <div style="font-size:11px;color:var(--muted-2);margin-top:1px">${fmtDate(t.date)}</div>
               </div>
               <span style="font-size:14px;font-weight:600;color:${amtCol};white-space:nowrap">${sign}$${t.amount.toFixed(2)}</span>
             </div>`;
@@ -1259,7 +1345,7 @@
       /* ── PAYMENTS pane ── */
       if (!playerPay.length) {
         document.getElementById('drawerPaymentsBody').innerHTML =
-          '<p style="font-size:13px;color:#9ca3af;padding:12px 0">No payments recorded.</p>';
+          '<p style="font-size:13px;color:var(--muted-2);padding:12px 0">No payments recorded.</p>';
       } else {
         document.getElementById('drawerPaymentsBody').innerHTML =
           playerPay.map(r => `
@@ -1267,13 +1353,13 @@
               <div class="tl-dot" style="background:#22c55e"></div>
               <div style="flex:1">
                 <div style="font-size:13px;font-weight:500">${esc(r.note || 'Payment')}</div>
-                <div style="font-size:11px;color:#9ca3af">${fmtDate(r.date)}</div>
+                <div style="font-size:11px;color:var(--muted-2)">${fmtDate(r.date)}</div>
               </div>
-              <span style="font-size:14px;font-weight:600;color:#15803d">+$${Number(r.amount).toFixed(2)}</span>
+              <span style="font-size:14px;font-weight:600;color:var(--pos)">+$${Number(r.amount).toFixed(2)}</span>
             </div>`).join('') +
-          `<div style="display:flex;justify-content:space-between;padding-top:10px;border-top:0.5px solid #e5e7eb;font-size:13px;font-weight:600">
-            <span style="color:#374151">Total paid</span>
-            <span style="color:#15803d">$${totalPaid.toFixed(2)}</span>
+          `<div style="display:flex;justify-content:space-between;padding-top:10px;border-top:0.5px solid var(--line);font-size:13px;font-weight:600">
+            <span style="color:var(--ink-2)">Total paid</span>
+            <span style="color:var(--pos)">$${totalPaid.toFixed(2)}</span>
           </div>`;
       }
 
@@ -1281,35 +1367,35 @@
       const attDates = new Set(playerAtt.map(r=>r.date));
       const allDates = [...new Set((window.__lastAttendanceRows||[]).map(r=>r.date))].sort((a,b)=>b.localeCompare(a)).slice(0,24);
       const dotGrid  = allDates.map(d =>
-        `<div style="width:14px;height:14px;border-radius:3px;background:${attDates.has(d)?'#3b82f6':'#e5e7eb'}" title="${fmtDate(d)}"></div>`
+        `<div style="width:14px;height:14px;border-radius:3px;background:${attDates.has(d)?'var(--accent)':'var(--line)'}" title="${fmtDate(d)}"></div>`
       ).join('');
 
       document.getElementById('drawerAttBody').innerHTML =
-        `<div style="font-size:11px;color:#9ca3af;margin-bottom:6px">Last ${allDates.length} sessions</div>
+        `<div style="font-size:11px;color:var(--muted-2);margin-bottom:6px">Last ${allDates.length} sessions</div>
          <div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:10px">${dotGrid}</div>
-         <div style="display:flex;gap:12px;font-size:11px;color:#9ca3af;margin-bottom:14px;align-items:center">
-           <span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:#3b82f6;margin-right:3px;vertical-align:middle"></span>attended</span>
-           <span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:#e5e7eb;margin-right:3px;vertical-align:middle"></span>absent</span>
+         <div style="display:flex;gap:12px;font-size:11px;color:var(--muted-2);margin-bottom:14px;align-items:center">
+           <span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--accent);margin-right:3px;vertical-align:middle"></span>attended</span>
+           <span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--line);margin-right:3px;vertical-align:middle"></span>absent</span>
          </div>` +
         (playerAtt.length
           ? playerAtt.map(r=>`
               <div class="tl-row">
-                <div class="tl-dot" style="background:#3b82f6"></div>
+                <div class="tl-dot" style="background:var(--accent)"></div>
                 <div style="flex:1"><div style="font-size:13px;font-weight:500">${fmtDate(r.date)}</div></div>
-                <span style="font-size:13px;font-weight:600;color:#1d4ed8">${r.slots} slot${Number(r.slots)!==1?'s':''}</span>
+                <span style="font-size:13px;font-weight:600;color:var(--accent-ink)">${r.slots} slot${Number(r.slots)!==1?'s':''}</span>
               </div>`).join('') +
-            `<div style="display:flex;justify-content:space-between;padding-top:10px;border-top:0.5px solid #e5e7eb;font-size:13px;font-weight:600">
-              <span style="color:#374151">Total slots</span>
-              <span style="color:#1d4ed8">${totalSlots}</span>
+            `<div style="display:flex;justify-content:space-between;padding-top:10px;border-top:0.5px solid var(--line);font-size:13px;font-weight:600">
+              <span style="color:var(--ink-2)">Total slots</span>
+              <span style="color:var(--accent-ink)">${totalSlots}</span>
             </div>`
-          : '<p style="font-size:13px;color:#9ca3af">No attendance recorded.</p>');
+          : '<p style="font-size:13px;color:var(--muted-2)">No attendance recorded.</p>');
 
       /* ── SESSIONS BILLED pane ── */
       /* Footer uses totalOwedLedger from balance_view (authoritative).
          playerSpl rows are the session-by-session detail only. */
       if (!playerSpl.length) {
         document.getElementById('drawerBilledBody').innerHTML =
-          '<p style="font-size:13px;color:#9ca3af;padding:12px 0">No session charges recorded yet.</p>';
+          '<p style="font-size:13px;color:var(--muted-2);padding:12px 0">No session charges recorded yet.</p>';
       } else {
         const splByDate = new Map();
         for (const r of playerSpl) {
@@ -1319,14 +1405,14 @@
         const sessionRows = [...splByDate.entries()].map(([date, items]) => {
           const dayTotal = items.reduce((s,r)=>s+Number(r.split_amount),0);
           const lines = items.map(r=>`
-            <div style="display:flex;justify-content:space-between;padding:3px 0 3px 10px;font-size:12px;color:#6b7280">
+            <div style="display:flex;justify-content:space-between;padding:3px 0 3px 10px;font-size:12px;color:var(--muted)">
               <span>${esc(r.description || 'Session')} · ${r.slots} slot${Number(r.slots)!==1?'s':''}</span>
-              <span style="color:#dc2626;font-weight:500">$${Number(r.split_amount).toFixed(2)}</span>
+              <span style="color:var(--neg);font-weight:500">$${Number(r.split_amount).toFixed(2)}</span>
             </div>`).join('');
-          return `<div style="padding:8px 0;border-bottom:0.5px solid #f3f4f6">
+          return `<div style="padding:8px 0;border-bottom:0.5px solid var(--line-soft)">
             <div style="display:flex;justify-content:space-between;margin-bottom:2px">
-              <span style="font-size:13px;font-weight:600;color:#374151">${fmtDate(date)}</span>
-              <span style="font-size:13px;font-weight:600;color:#dc2626">$${dayTotal.toFixed(2)}</span>
+              <span style="font-size:13px;font-weight:600;color:var(--ink-2)">${fmtDate(date)}</span>
+              <span style="font-size:13px;font-weight:600;color:var(--neg)">$${dayTotal.toFixed(2)}</span>
             </div>
             ${lines}
           </div>`;
@@ -1337,14 +1423,14 @@
           ? totalOwedLedger
           : playerSpl.reduce((s,r)=>s+Number(r.split_amount),0);
         const footerSrc = totalOwedLedger !== null
-          ? '<span style="font-size:11px;color:#9ca3af;margin-left:6px;font-weight:400">from group ledger</span>'
-          : '<span style="font-size:11px;color:#9ca3af;margin-left:6px;font-weight:400">sum of visible rows</span>';
+          ? '<span style="font-size:11px;color:var(--muted-2);margin-left:6px;font-weight:400">from group ledger</span>'
+          : '<span style="font-size:11px;color:var(--muted-2);margin-left:6px;font-weight:400">sum of visible rows</span>';
 
         document.getElementById('drawerBilledBody').innerHTML =
           sessionRows +
-          `<div style="display:flex;align-items:center;justify-content:space-between;padding-top:10px;border-top:0.5px solid #e5e7eb;font-size:13px;font-weight:600">
-            <span style="color:#374151">Total charged${footerSrc}</span>
-            <span style="color:#dc2626">$${footerTotal.toFixed(2)}</span>
+          `<div style="display:flex;align-items:center;justify-content:space-between;padding-top:10px;border-top:0.5px solid var(--line);font-size:13px;font-weight:600">
+            <span style="color:var(--ink-2)">Total charged${footerSrc}</span>
+            <span style="color:var(--neg)">$${footerTotal.toFixed(2)}</span>
           </div>`;
       }
 
@@ -1386,10 +1472,69 @@
     window.closePlayerDrawer = closePlayerDrawer;
     window.switchDrawerTab   = switchDrawerTab;
 
+    /* ===== Bottom tab bar (phones) ===== */
+    const tabButtons = [...document.querySelectorAll('#mobileTabs [data-target]')];
+    const setCurrentTab = (id) => tabButtons.forEach(b => b.setAttribute('aria-current', String(b.dataset.target === id)));
+    tabButtons.forEach(b => b.addEventListener('click', () => {
+      setCurrentTab(b.dataset.target);
+      document.getElementById(b.dataset.target)
+        .scrollIntoView({ behavior: prefersReducedMotion ? 'auto' : 'smooth', block: 'start' });
+    }));
+    /* highlight whichever section is crossing the upper-middle of the screen */
+    if ('IntersectionObserver' in window) {
+      const io = new IntersectionObserver(entries => {
+        entries.forEach(en => { if (en.isIntersecting) setCurrentTab(en.target.id); });
+      }, { rootMargin: '-35% 0px -60% 0px' });
+      document.querySelectorAll('.tab-target').forEach(el => io.observe(el));
+    }
+
+    /* ===== Swipe paging (Sessions + Recent Expenses) =====
+       A horizontal swipe presses the (visually hidden on phones) Prev/Next button,
+       then slides the new page in from the side it came from. Taps and vertical scrolling are untouched. */
+    function enableSwipe(area, prevBtn, nextBtn, infoEl) {
+      let start = null;
+      area.addEventListener('touchstart', e => {
+        start = [e.changedTouches[0].clientX, e.changedTouches[0].clientY];
+      }, { passive: true });
+      area.addEventListener('touchcancel', () => { start = null; }, { passive: true });
+      area.addEventListener('touchend', e => {
+        if (!start) return;
+        const dx = e.changedTouches[0].clientX - start[0], dy = e.changedTouches[0].clientY - start[1];
+        start = null;
+        if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+        const btn = dx < 0 ? nextBtn : prevBtn;
+        if (btn.disabled) { nudge(area, dx < 0 ? -1 : 1); return; }
+        const before = infoEl.textContent;
+        btn.click();
+        if (infoEl.textContent !== before) {
+          area.classList.remove('slide-from-right', 'slide-from-left');
+          void area.offsetWidth; // restart the animation
+          area.classList.add(dx < 0 ? 'slide-from-right' : 'slide-from-left');
+        }
+      }, { passive: true });
+      area.addEventListener('animationend', () => area.classList.remove('slide-from-right', 'slide-from-left'));
+    }
+    /* small rubber-band shake at the first/last page */
+    function nudge(el, dir) {
+      if (prefersReducedMotion || !el.animate) return;
+      el.animate([{ transform: 'none' }, { transform: `translateX(${dir * 12}px)` }, { transform: 'none' }], { duration: 220, easing: 'ease-out' });
+    }
+    ['sessPane-split', 'sessPane-att'].forEach(id => enableSwipe(document.getElementById(id),
+      document.getElementById('sessPrev'), document.getElementById('sessNext'), document.getElementById('sessPageInfo')));
+    enableSwipe(document.getElementById('expensesBody'),
+      document.getElementById('expPrev'), document.getElementById('expNext'), document.getElementById('expPageInfo'));
+
         // Boot
     refreshAll();
   </script>
   <!-- Player drawer -->
+  <!-- Bottom tab bar (phones only): jumps to each section -->
+  <nav id="mobileTabs" aria-label="Jump to section">
+    <button type="button" data-target="secBalances"><span aria-hidden="true">💰</span>Balances</button>
+    <button type="button" data-target="secSessions"><span aria-hidden="true">🗓️</span>Sessions</button>
+    <button type="button" data-target="secExpenses"><span aria-hidden="true">🧾</span>Expenses</button>
+    <button type="button" data-target="secLeaders"><span aria-hidden="true">🏆</span>Leaders</button>
+  </nav>
   <div id="toast" role="status" aria-live="polite" class="px-4 py-2 rounded-full text-sm font-medium shadow-lg bg-gray-900 text-white"></div>
   <div id="playerDrawer" role="dialog" aria-modal="true" aria-labelledby="drawerName">
     <div id="drawerBackdrop" onclick="closePlayerDrawer()"></div>
