@@ -56,6 +56,27 @@
     /* loading skeleton */
     .skel { background:linear-gradient(90deg,#f3f4f6 25%,#e5e7eb 37%,#f3f4f6 63%); background-size:400% 100%; animation:skel 1.4s ease infinite; border-radius:12px; }
     @keyframes skel { 0%{background-position:100% 50%} 100%{background-position:0 50%} }
+    /* summary (KPI) cards */
+    .kpi { position:relative; overflow:hidden; background:#fff; border-radius:16px; padding:14px 16px; box-shadow:0 1px 3px rgba(0,0,0,.08); text-align:left; transition:transform .15s, box-shadow .15s; }
+    .kpi::before { content:""; position:absolute; inset:0 auto 0 0; width:4px; background:var(--kpi); }
+    .kpi::after { content:""; position:absolute; right:-28px; top:-28px; width:90px; height:90px; border-radius:50%; background:var(--kpi); opacity:.08; }
+    button.kpi:hover { transform:translateY(-2px); box-shadow:0 6px 16px rgba(0,0,0,.1); }
+    .kpi-label { font-size:12px; color:#6b7280; font-weight:500; display:flex; align-items:center; gap:6px; }
+    .kpi-value { font-size:26px; font-weight:800; letter-spacing:-.02em; color:var(--kpi-ink); font-variant-numeric:tabular-nums; line-height:1.15; margin-top:4px; }
+    .kpi-sub { font-size:11px; color:#9ca3af; margin-top:2px; }
+    @media (max-width:400px) { .kpi-value { font-size:22px; } }
+    /* attendance podium */
+    .podium { display:flex; align-items:flex-end; justify-content:center; gap:10px; padding:8px 0 4px; margin-bottom:8px; }
+    .podium-col { flex:1; max-width:120px; display:flex; flex-direction:column; align-items:center; gap:4px; border-radius:12px; }
+    .podium-name { font-size:13px; font-weight:600; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .podium-count { font-size:11px; color:#6b7280; font-variant-numeric:tabular-nums; }
+    .podium-block { width:100%; border-radius:10px 10px 4px 4px; display:flex; align-items:flex-start; justify-content:center; padding-top:6px; font-size:22px; font-weight:800; color:rgba(0,0,0,.35); transform-origin:bottom; animation:rise .6s cubic-bezier(.2,.8,.2,1) both; }
+    .podium-col[data-rank="1"] .podium-block { height:92px; background:linear-gradient(180deg,#fde68a,#f59e0b); animation-delay:.25s; }
+    .podium-col[data-rank="2"] .podium-block { height:68px; background:linear-gradient(180deg,#e5e7eb,#9ca3af); animation-delay:.1s; }
+    .podium-col[data-rank="3"] .podium-block { height:52px; background:linear-gradient(180deg,#fed7aa,#ea8a4a); animation-delay:.4s; }
+    .podium-crown { font-size:20px; line-height:1; height:20px; }
+    @keyframes rise { from { transform:scaleY(0); opacity:0; } to { transform:scaleY(1); opacity:1; } }
+    @media (prefers-reduced-motion: reduce) { .podium-block { animation:none; } .kpi { transition:none; } }
     /* toast */
     #toast { position:fixed; left:50%; bottom:24px; transform:translate(-50%,20px); opacity:0; pointer-events:none; transition:opacity .2s, transform .2s; z-index:60; }
     #toast.show { opacity:1; transform:translate(-50%,0); }
@@ -97,6 +118,30 @@
       </div>
     </a>
 
+    <!-- Summary cards -->
+    <section aria-label="Summary" class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
+      <button type="button" class="kpi" style="--kpi:#ef4444;--kpi-ink:#b91c1c" data-kpi-filter="owes" aria-label="Outstanding: show players who owe">
+        <div class="kpi-label">💸 Outstanding</div>
+        <div class="kpi-value" id="kpiOwed">$0.00</div>
+        <div class="kpi-sub" id="kpiOwedSub">&nbsp;</div>
+      </button>
+      <button type="button" class="kpi" style="--kpi:#10b981;--kpi-ink:#047857" data-kpi-filter="credit" aria-label="In credit: show players in credit">
+        <div class="kpi-label">🪙 In credit</div>
+        <div class="kpi-value" id="kpiCredit">$0.00</div>
+        <div class="kpi-sub" id="kpiCreditSub">&nbsp;</div>
+      </button>
+      <div class="kpi" style="--kpi:#6366f1;--kpi-ink:#4338ca">
+        <div class="kpi-label" id="kpiMonthLabel">📅 This month</div>
+        <div class="kpi-value" id="kpiMonth">$0.00</div>
+        <div class="kpi-sub" id="kpiMonthSub">&nbsp;</div>
+      </div>
+      <div class="kpi" style="--kpi:#0ea5e9;--kpi-ink:#0369a1">
+        <div class="kpi-label">🏸 Cost per slot</div>
+        <div class="kpi-value" id="kpiSlot">$0.00</div>
+        <div class="kpi-sub" id="kpiSlotSub">&nbsp;</div>
+      </div>
+    </section>
+
     <section class="grid md:grid-cols-2 gap-6">
       <!-- Balances -->
       <div class="bg-white rounded-2xl shadow p-4 md:col-span-2">
@@ -121,8 +166,6 @@
             </select>
           </div>
         </div>
-        <!-- Summary strip -->
-        <div class="flex flex-wrap gap-3 mb-4" id="balSummaryStrip"></div>
         <!-- Card grid -->
         <div id="balancesBody" class="flex flex-col gap-2" aria-live="polite">
           <div class="skel h-16"></div><div class="skel h-16"></div><div class="skel h-16"></div>
@@ -392,14 +435,35 @@
         return;
       }
       const max = limited[0][1];
-      container.innerHTML = limited.map(([name, total], i) => {
+
+      /* Top 3 stand on a podium (shown 2nd · 1st · 3rd); everyone else is a bar row.
+         With fewer than 3 players there's no podium, just the list. */
+      const podiumSize = limited.length >= 3 ? 3 : 0;
+      const podium = podiumSize ? `
+        <div class="podium" role="list" aria-label="Top 3 attendance">
+          ${[1, 0, 2].map(i => {
+            const [name, total] = limited[i];
+            const rank = i + 1;
+            return `<div class="podium-col" data-rank="${rank}" role="listitem">
+              <div data-player="${esc(name)}" role="button" tabindex="0" aria-label="Rank ${rank}: ${esc(name)}, ${total} slots"
+                   class="flex flex-col items-center gap-1 w-full rounded-xl hover:bg-gray-50 pt-1">
+                <div class="podium-crown" aria-hidden="true">${rank === 1 ? '👑' : ''}</div>
+                ${avatarChip(name, { size: rank === 1 ? 52 : 42, decorative: true })}
+                <div class="podium-name" title="${esc(name)}">${esc(name)}</div>
+                <div class="podium-count">${total} slots</div>
+              </div>
+              <div class="podium-block" aria-hidden="true">${rank}</div>
+            </div>`;
+          }).join('')}
+        </div>` : '';
+
+      const listRows = limited.slice(podiumSize).map(([name, total], j) => {
         const pct = max > 0 ? Math.round((total / max) * 100) : 0;
-        const rank = i + 1;
-        const medal = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : '';
+        const rank = podiumSize + j + 1;
         return `
           <div class="flex items-center gap-3 py-2 border-b border-gray-100 last:border-0 hover:bg-gray-50 rounded-lg px-1 -mx-1"
-               data-player="${esc(name)}" role="button" tabindex="0" aria-label="${esc(name)}: ${total} slots">
-            <span class="${medal ? 'text-base' : 'text-xs'} w-5 text-right text-gray-500 font-semibold">${medal || rank}</span>
+               data-player="${esc(name)}" role="button" tabindex="0" aria-label="Rank ${rank}: ${esc(name)}, ${total} slots">
+            <span class="text-xs w-5 text-right text-gray-500 font-semibold">${rank}</span>
             ${avatarChip(name, { size: 24, decorative: true })}
             <span class="text-sm font-medium w-32 truncate" title="${esc(name)}">${esc(name)}</span>
             <div class="flex-1 h-2 bg-gray-100 rounded-full overflow-hidden">
@@ -408,7 +472,94 @@
             <span class="text-sm font-semibold text-gray-700 w-8 text-right">${total}</span>
           </div>`;
       }).join('');
+
+      container.innerHTML = podium + listRows;
     }
+
+    /* ===== Summary cards ===== */
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    /* Animate a number from its last shown value to `to` (ease-out, ~0.9s). */
+    function countUp(el, to, fmt = money) {
+      if (!el) return;
+      const from = Number(el.dataset.val || 0);
+      el.dataset.val = String(to);
+      if (prefersReducedMotion || from === to) { el.textContent = fmt(to); return; }
+      const start = performance.now(), dur = 900;
+      cancelAnimationFrame(el._raf);
+      const step = (now) => {
+        const t = Math.min(1, (now - start) / dur);
+        const eased = 1 - Math.pow(1 - t, 3);
+        el.textContent = fmt(from + (to - from) * eased);
+        if (t < 1) el._raf = requestAnimationFrame(step);
+      };
+      el._raf = requestAnimationFrame(step);
+    }
+
+    function renderKpis(balances, expenses, attendance) {
+      const set = (id, text) => { const el = document.getElementById(id); if (el) el.textContent = text; };
+      const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+
+      /* Outstanding / in credit — same rounding as the balances list */
+      const bals = (balances || []).map(r => Math.round(Number(r.balance) * 100) / 100);
+      const owing = bals.filter(b => b > 0), credit = bals.filter(b => b < 0);
+      countUp(document.getElementById('kpiOwed'), owing.reduce((s, b) => s + b, 0));
+      set('kpiOwedSub', owing.length ? `${plural(owing.length, 'player')} owe` : 'Everyone is paid up 🎉');
+      countUp(document.getElementById('kpiCredit'), credit.reduce((s, b) => s - b, 0));
+      set('kpiCreditSub', `${plural(credit.length, 'player')} ahead`);
+
+      /* Spend this month — falls back to the latest month with expenses (e.g. early in a new month).
+         Based on the fetched recent expenses, which comfortably cover a month of sessions. */
+      const byMonth = new Map();
+      for (const r of expenses || []) {
+        const key = String(r.date).slice(0, 7);
+        const m = byMonth.get(key) || { total: 0, dates: new Set() };
+        m.total += Number(r.amount); m.dates.add(r.date);
+        byMonth.set(key, m);
+      }
+      const now = new Date();
+      const thisKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+      const monthKey = byMonth.has(thisKey) ? thisKey : [...byMonth.keys()].sort().pop();
+      if (monthKey) {
+        const [y, mo] = monthKey.split('-').map(Number);
+        const name = new Date(y, mo - 1, 1).toLocaleDateString('en-GB', { month: 'long' });
+        set('kpiMonthLabel', `📅 ${monthKey === thisKey ? 'This month' : name}`);
+        countUp(document.getElementById('kpiMonth'), byMonth.get(monthKey).total);
+        set('kpiMonthSub', `${plural(byMonth.get(monthKey).dates.size, 'session')} in ${name}`);
+      } else {
+        set('kpiMonthSub', 'No expenses yet');
+      }
+
+      /* Cost per slot at the latest session that has both expenses and attendance, vs the one before */
+      const slotsByDate = new Map();
+      for (const r of attendance || []) slotsByDate.set(r.date, (slotsByDate.get(r.date) || 0) + Number(r.slots || 0));
+      const costByDate = new Map();
+      for (const r of expenses || []) costByDate.set(r.date, (costByDate.get(r.date) || 0) + Number(r.amount));
+      const sessions = [...costByDate.keys()].filter(d => slotsByDate.get(d) > 0).sort().reverse();
+      if (sessions.length) {
+        const per = d => costByDate.get(d) / slotsByDate.get(d);
+        const latest = per(sessions[0]);
+        countUp(document.getElementById('kpiSlot'), latest);
+        let trend = '';
+        if (sessions.length > 1) {
+          const diff = latest - per(sessions[1]);
+          trend = Math.abs(diff) < 0.005 ? ' · same as before'
+            : diff > 0 ? ` · ▲ ${money(diff)}` : ` · ▼ ${money(-diff)}`;
+        }
+        set('kpiSlotSub', `${fmtDate(sessions[0])} · ${plural(slotsByDate.get(sessions[0]), 'slot')}${trend}`);
+      } else {
+        set('kpiSlotSub', 'No sessions yet');
+      }
+    }
+
+    /* Outstanding / In credit cards filter the balances list and scroll to it */
+    document.querySelectorAll('[data-kpi-filter]').forEach(card => {
+      card.addEventListener('click', () => {
+        document.querySelector(`.bal-tab[data-filter="${card.dataset.kpiFilter}"]`)?.click();
+        document.getElementById('balancesBody').closest('.bg-white')
+          .scrollIntoView({ behavior: prefersReducedMotion ? 'auto' : 'smooth', block: 'start' });
+      });
+    });
 
     function groupAttendanceByPlayer(rows) {
       const map = new Map();
@@ -768,7 +919,6 @@
 
     function applyBalanceView() {
       const list  = document.getElementById('balancesBody');
-      const strip = document.getElementById('balSummaryStrip');
       if (!list) return;
 
       const counts = { all: BAL.data.length, owes: 0, credit: 0, settled: 0 };
@@ -779,13 +929,6 @@
         const labels = { all:'All', owes:'Owes', credit:'Credit', settled:'Settled' };
         btn.textContent = `${labels[f]} (${counts[f]})`;
       });
-
-      const totalOwed   = BAL.data.filter(r=>r._bal>0).reduce((s,r)=>s+r._bal,0);
-      const totalCredit = BAL.data.filter(r=>r._bal<0).reduce((s,r)=>s+Math.abs(r._bal),0);
-      strip.innerHTML = `
-        <span class="text-xs px-3 py-1 rounded-full bg-red-50 text-red-700 font-medium">Outstanding $${totalOwed.toFixed(2)}</span>
-        <span class="text-xs px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 font-medium">In credit $${totalCredit.toFixed(2)}</span>
-        <span class="text-xs px-3 py-1 rounded-full bg-gray-100 text-gray-600">${counts.settled} settled</span>`;
 
       let visible = BAL.filter === 'all' ? [...BAL.data] : BAL.data.filter(r=>balStatus(r._bal)===BAL.filter);
       const q = BAL.query.trim().toLowerCase();
@@ -898,6 +1041,7 @@
       renderBalances(balances);
       window.__lastExpenseRows = expenses || [];
       renderExpenses(expenses);
+      renderKpis(balances, expenses, attendance);
 
       SPLIT.data = splits || [];
       renderSessionSplits();
