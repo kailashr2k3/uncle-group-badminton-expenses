@@ -15,6 +15,11 @@
 @media(min-width:700px){body{background:#14101a;display:flex;justify-content:center;align-items:flex-start}.shell{margin:18px auto;border:1px solid #ffffff23;border-radius:24px;min-height:calc(100dvh - 36px);width:560px;box-shadow:0 20px 80px #0008}.header,.progress,.actions{padding-left:28px;padding-right:28px}.counter{margin-left:28px;margin-right:28px}.slides{padding:0 28px}.story{padding:19px 0}.hero-number{font-size:clamp(70px,16vh,130px)}.hero-number.compact{font-size:90px}.hero-title{font-size:46px}.art{height:clamp(145px,25vh,245px)}.overlay{align-items:center}.dialog{border-radius:22px}}
 @media(max-height:700px){.story{gap:8px;padding:13px 0}.art{height:145px}.hero-number{font-size:86px}.hero-title{font-size:35px}.actions{padding-top:6px}.awards-scroll{max-height:240px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;scroll-behavior:auto!important}}
+/* Keep Previous/Next on screen when a slide is taller than the viewport.
+   overflow:clip (unlike hidden) doesn't create a scroll container, so sticky works against the page. */
+.shell{overflow:clip}
+.actions{position:sticky;bottom:0;z-index:2;box-shadow:0 -14px 18px -14px #0007}
+@media(min-width:700px){.actions{border-radius:0 0 24px 24px}}
 </style>
 </head>
 <body>
@@ -143,6 +148,8 @@ let start=null;$('slides').addEventListener('touchstart',e=>{if(e.target.closest
 $('slides').addEventListener('touchend',e=>{if(!start)return;let dx=e.changedTouches[0].clientX-start[0],dy=e.changedTouches[0].clientY-start[1];if(Math.abs(dx)>65&&Math.abs(dx)>Math.abs(dy)*1.5)move(dx<0?1:-1);start=null},{passive:true});
 $('slides').addEventListener('touchcancel',()=>{start=null},{passive:true});
 const initial=parseInt(location.hash.slice(1),10);render(Number.isFinite(initial)?initial-1:0,{scroll:false});
+// Follow #N changes after load (edited URL or a #N link opened in the same tab). render() uses replaceState, which doesn't fire this.
+window.addEventListener('hashchange',()=>{const n=parseInt(location.hash.slice(1),10);if(Number.isFinite(n)&&n-1!==current){hideDialog();render(n-1)}});
 </script>
 </body>
 </html>

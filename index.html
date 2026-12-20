@@ -53,9 +53,6 @@
     /* nav: scroll horizontally on small screens instead of wrapping */
     .nav-scroll { scrollbar-width:none; }
     .nav-scroll::-webkit-scrollbar { display:none; }
-    @media (max-width:640px) {
-      .nav-scroll { -webkit-mask-image:linear-gradient(to right,#000 80%,transparent); mask-image:linear-gradient(to right,#000 80%,transparent); padding-right:24px; }
-    }
     /* loading skeleton */
     .skel { background:linear-gradient(90deg,#f3f4f6 25%,#e5e7eb 37%,#f3f4f6 63%); background-size:400% 100%; animation:skel 1.4s ease infinite; border-radius:12px; }
     @keyframes skel { 0%{background-position:100% 50%} 100%{background-position:0 50%} }
@@ -69,12 +66,10 @@
   <div class="max-w-6xl mx-auto p-4 sm:p-6">
     <!-- Shared nav -->
     <nav aria-label="Main" class="flex items-center gap-2 mb-6 bg-white rounded-2xl shadow px-4 py-3">
-      <span class="font-bold text-sm text-gray-800 mr-2 whitespace-nowrap">Uncle Group</span>
+      <!-- brand hidden on phones: the page heading already says it, and it leaves room for both links -->
+      <span class="hidden sm:inline font-bold text-sm text-gray-800 mr-2 whitespace-nowrap">Uncle Group</span>
       <div class="nav-scroll flex items-center gap-1 overflow-x-auto flex-1 min-w-0">
         <a href="index.html" aria-current="page" class="text-xs px-3 py-1.5 rounded-full bg-blue-600 text-white font-medium whitespace-nowrap">💰 Expenses</a>
-        <a href="cricket-scoring-app.html" class="text-xs px-3 py-1.5 rounded-full text-gray-500 hover:bg-gray-100 whitespace-nowrap">🏏 Scoring App</a>
-        <a href="badminton-scoring-app.html" class="text-xs px-3 py-1.5 rounded-full text-gray-500 hover:bg-gray-100 whitespace-nowrap">🏸 Badminton</a>
-        <a href="game-stats.html" class="text-xs px-3 py-1.5 rounded-full text-gray-500 hover:bg-gray-100 whitespace-nowrap">📊 Cricket Stats</a>
         <a href="year-wrap.html" class="text-xs px-3 py-1.5 rounded-full bg-violet-100 text-violet-800 font-semibold hover:bg-violet-200 whitespace-nowrap">🏆 Year Wrap 2026</a>
       </div>
       <button id="adminToggle" aria-expanded="false" aria-controls="adminPanel" class="text-sm px-3 py-1.5 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-600 flex-shrink-0">Admin</button>
